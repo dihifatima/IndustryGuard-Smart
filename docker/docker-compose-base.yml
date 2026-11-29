@@ -1,0 +1,97 @@
+# Applications IndustryGuard Smart (necessite docker-compose-infra.yml : PostgreSQL + Keycloak).
+# Chaque dossier de build doit exister a la racine du projet :
+#   ../microservices/equipment-service, telemetry-service, anomaly-service
+#   ../spring-cloud/gateway-service, ../ai-inference-service (Python/FastAPI), ../frontend (Angular)
+x-spring-service: &spring-service
+  mem_limit: 512m
+  restart: unless-stopped
+  networks:
+    - shared-network
+  depends_on:
+    postgres:
+      condition: service_healthy
+    keycloak:
+      condition: service_started
+
+services:
+  equipment-service:
+    <<: *spring-service
+    build: ../microservices/equipment-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/equipment_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+
+  telemetry-service:
+    <<: *spring-service
+    build: ../microservices/telemetry-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/telemetry_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+
+  anomaly-service:
+    <<: *spring-service
+    build: ../microservices/anomaly-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/anomaly_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      TELEMETRY_SERVICE_URL: http://telemetry-service:8080
+      AI_INFERENCE_URL: http://ai-inference:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      ai-inference:
+        condition: service_started
+
+  ai-inference:
+    build: ../ai-inference-service
+    container_name: ai-inference
+    mem_limit: 2g
+    restart: unless-stopped
+    environment:
+      MODELS_DIR: /models
+    volumes:
+      - ../ai-inference-service/models:/models:ro   # fichiers .keras (CNN 1D, TCN)
+    ports:
+      - "8000:8000"
+    networks:
+      - shared-network
+
+  gateway-service:
+    <<: *spring-service
+    build: ../spring-cloud/gateway-service
+    ports:
+      - "9000:9000"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      keycloak:
+        condition: service_started
+      equipment-service:
+        condition: service_started
+      telemetry-service:
+        condition: service_started
+      anomaly-service:
+        condition: service_started
+
+  frontend:
+    build: ../frontend            # Angular servi par Nginx
+    container_name: frontend
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway-service
+    networks:
+      - shared-network
+
+networks:
+  shared-network:
+    driver: bridge

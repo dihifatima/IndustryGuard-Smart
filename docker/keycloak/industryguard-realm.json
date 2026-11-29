@@ -1,0 +1,117 @@
+{
+  "realm": "industryguard-realm",
+  "displayName": "IndustryGuard Smart",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Acces complet, gestion des utilisateurs et des roles"
+      },
+      {
+        "name": "MAINTENANCE_MANAGER",
+        "description": "Gestion des equipements, analyses IA, alertes, interventions et statistiques"
+      },
+      {
+        "name": "TECHNICIAN",
+        "description": "Consultation, import CSV et traitement de ses interventions"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-industryguard-realm",
+    "description": "Role par defaut",
+    "composite": true,
+    "composites": {
+      "realm": ["offline_access", "uma_authorization"]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "industryguard-frontend",
+      "name": "IndustryGuard Angular Frontend",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "/",
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "http://localhost"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost/*"
+      },
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "industryguard-dev-cli",
+      "name": "Client de test (Postman / curl) - DEV UNIQUEMENT",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true
+    }
+  ],
+  "users": [
+    {
+      "username": "admin@igsmart.com",
+      "email": "admin@igsmart.com",
+      "firstName": "Admin",
+      "lastName": "Tech",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "Admin123!", "temporary": false }
+      ],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "marie@igsmart.com",
+      "email": "marie@igsmart.com",
+      "firstName": "Marie",
+      "lastName": "Dupont",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "Manager123!", "temporary": false }
+      ],
+      "realmRoles": ["MAINTENANCE_MANAGER"]
+    },
+    {
+      "username": "thomas@igsmart.com",
+      "email": "thomas@igsmart.com",
+      "firstName": "Thomas",
+      "lastName": "Martin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "Tech123!", "temporary": false }
+      ],
+      "realmRoles": ["TECHNICIAN"]
+    }
+  ]
+}

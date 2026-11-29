@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: IndustryGuard
+    orgId: 1
+    folder: IndustryGuard
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
