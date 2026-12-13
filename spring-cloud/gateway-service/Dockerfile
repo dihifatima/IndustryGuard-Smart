@@ -1,25 +1,13 @@
-FROM eclipse-temurin:17.0.5_8-jre-focal as builder
-WORKDIR extracted
+# Étape 1 : compilation Maven
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /build
+COPY pom.xml .
+COPY src ./src
+RUN mvn -B -q -DskipTests package
 
-ADD ./target/*.jar app.jar
-
-RUN java -Djarmode=layertools -jar app.jar extract
-
-FROM eclipse-temurin:17.0.5_8-jre-focal
-WORKDIR application
-
-# Copy the dependencies layer from the builder stage
-COPY --from=builder extracted/dependencies/ ./
-# Copy the Spring Boot loader layer from the builder stage
-COPY --from=builder extracted/spring-boot-loader/ ./
-# Copy the snapshot dependencies layer from the builder stage
-COPY --from=builder extracted/snapshot-dependencies/ ./
-# Copy the application layer from the builder stage
-COPY --from=builder extracted/application/ ./
-
-# Expose port 9000
+# Étape 2 : image d'exécution
+FROM eclipse-temurin:17-jre
+WORKDIR /application
+COPY --from=build /build/target/*.jar app.jar
 EXPOSE 9000
-
-# Set the entry point to launch the application
-ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
-
+ENTRYPOINT ["java", "-jar", "app.jar"]

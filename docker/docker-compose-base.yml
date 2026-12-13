@@ -14,14 +14,21 @@ x-spring-service: &spring-service
       condition: service_started
 
 services:
-  equipment-service:
-    <<: *spring-service
-    build: ../microservices/equipment-service
-    environment:
-      SPRING_PROFILES_ACTIVE: docker
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/equipment_db
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+  services:
+    equipment-db:
+      image: postgres:16
+      container_name: equipment-db
+      environment:
+        POSTGRES_DB: equipment_db
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: postgres
+      ports:
+        - "5433:5432"
+      volumes:
+        - equipment_data:/var/lib/postgresql/data
+
+     volumes:
+        equipment_data:
 
   telemetry-service:
     <<: *spring-service

@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
@@ -15,6 +15,9 @@ import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
@@ -26,16 +29,69 @@ import java.util.Map;
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
-    private String jwkSetUri;
-    public SecurityConfig(@Value("${app.jwk-set-uri}") String jwkSetUri) {
+    // Rôles Keycloak (realm roles)
+    private static final String ADMIN = "ADMIN";
+    private static final String MANAGER = "MAINTENANCE_MANAGER";
+    private static final String TECHNICIAN = "TECHNICIAN";
+
+    private final String jwkSetUri;
+    private final String allowedOrigins;
+
+    public SecurityConfig(@Value("${app.jwk-set-uri}") String jwkSetUri,
+                          @Value("${app.cors.allowed-origins:http://localhost:4200}") String allowedOrigins) {
         this.jwkSetUri = jwkSetUri;
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         http
-                .authorizeExchange(exchanges -> exchanges
-                        .pathMatchers("/api/public", "/actuator/**").permitAll()
+                .cors(Customizer.withDefaults())
+                .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                .authorizeExchange(ex -> ex
+                        // Pré-requêtes CORS et endpoints publics
+                        .pathMatchers(HttpMethod.OPTIONS).permitAll()
+                        .pathMatchers("/api/public", "/actuator/health/**", "/actuator/prometheus").permitAll()
+
+                        // Équipements et capteurs : lecture pour tous, écriture ADMIN + MANAGER
+                        .pathMatchers(HttpMethod.GET, "/api/equipment/**", "/api/sensors/**")
+                        .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
+                        .pathMatchers("/api/equipment/**", "/api/sensors/**")
+                        .hasAnyRole(ADMIN, MANAGER)
+
+                        // Télémétrie : consultation pour tous, import CSV ADMIN + MANAGER
+                        .pathMatchers(HttpMethod.GET, "/api/telemetry/**")
+                        .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
+                        .pathMatchers("/api/telemetry/**")
+                        .hasAnyRole(ADMIN, MANAGER)
+
+                        // Anomalies : consultation pour tous, lancer une analyse ADMIN + MANAGER
+                        .pathMatchers(HttpMethod.GET, "/api/anomalies/**")
+                        .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
+                        .pathMatchers("/api/anomalies/**")
+                        .hasAnyRole(ADMIN, MANAGER)
+
+                        // Alertes : consultation pour tous, acquitter/escalader/clôturer MANAGER
+                        .pathMatchers(HttpMethod.GET, "/api/alerts/**")
+                        .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
+                        .pathMatchers("/api/alerts/**")
+                        .hasRole(MANAGER)
+
+                        // Interventions : planifier MANAGER, exécuter/terminer MANAGER + TECHNICIAN
+                        .pathMatchers(HttpMethod.GET, "/api/interventions/**")
+                        .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
+                        .pathMatchers(HttpMethod.POST, "/api/interventions/**")
+                        .hasRole(MANAGER)
+                        .pathMatchers("/api/interventions/**")
+                        .hasAnyRole(MANAGER, TECHNICIAN)
+
+                        // Service IA : lecture pour tous, prédiction/comparaison ADMIN + MANAGER
+                        .pathMatchers(HttpMethod.GET, "/ai/**")
+                        .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
+                        .pathMatchers("/ai/**")
+                        .hasAnyRole(ADMIN, MANAGER)
+
+                        // Tout le reste : utilisateur authentifié
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
@@ -46,8 +102,20 @@ public class SecurityConfig {
     }
 
     @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of(allowedOrigins.split(",")));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("*"));
+        config.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
+
+    @Bean
     public ReactiveJwtDecoder jwtDecoder() {
-        System.out.println("======== " + jwkSetUri);
         return NimbusReactiveJwtDecoder.withJwkSetUri(jwkSetUri).build();
     }
 
@@ -55,10 +123,11 @@ public class SecurityConfig {
     public Converter<Jwt, Mono<JwtAuthenticationToken>> grantedAuthoritiesExtractor() {
         return new Converter<Jwt, Mono<JwtAuthenticationToken>>() {
             @Override
+            @SuppressWarnings("unchecked")
             public Mono<JwtAuthenticationToken> convert(Jwt jwt) {
                 Collection<GrantedAuthority> authorities = new ArrayList<>();
 
-                // Extract realm roles
+                // Rôles du realm
                 Map<String, Object> realmAccess = jwt.getClaim("realm_access");
                 if (realmAccess != null && realmAccess.containsKey("roles")) {
                     List<String> roles = (List<String>) realmAccess.get("roles");
@@ -67,6 +136,7 @@ public class SecurityConfig {
                             .toList());
                 }
 
+                // Rôles des clients
                 Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
                 if (resourceAccess != null) {
                     resourceAccess.forEach((resource, access) -> {

@@ -1,11 +1,18 @@
 app:
   jwk-set-uri: ${APP_KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/certs}
+  services:
+    equipment-url: ${EQUIPMENT_SERVICE_URL:http://localhost:9001}
+    telemetry-url: ${TELEMETRY_SERVICE_URL:http://localhost:9002}
+    anomaly-url: ${ANOMALY_SERVICE_URL:http://localhost:9003}
+    ai-url: ${AI_INFERENCE_URL:http://localhost:8000}
+
 server:
   port: 9000
   netty:
     connection-timeouts: 2s
     idle-timeouts: 15s
   shutdown: graceful
+
 spring:
   application:
     name: gateway-service
@@ -16,99 +23,88 @@ spring:
     gateway:
       server:
         webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "http://localhost:4200"
+                allowedMethods: "GET,POST,PUT,DELETE,OPTIONS"
+                allowedHeaders: "*"
           routes:
-            - id: course-service-route
-              uri: ${COURSE_SERVICE_URL:http://localhost:9001}
+            - id: equipment-service-route
+              uri: ${app.services.equipment-url}
               predicates:
-                - Path=/courses/**
-              filters:
-                - RewritePath=/courses(?<segment>/.*|), /api/courses\${segment}
+                - Path=/api/equipment/**, /api/sensors/**
 
-            - id: review-service-route
-              uri: ${REVIEW_SERVICE_URL:http://localhost:9002}
+            - id: telemetry-service-route
+              uri: ${app.services.telemetry-url}
               predicates:
-                - Path=/reviews/**
-              filters:
-                - RewritePath=/reviews(?<segment>/.*|), /api/reviews\${segment}
+                - Path=/api/telemetry/**
 
-            - id: course-aggregate-route
-              uri: ${COURSE_AGGREGATE_SERVICE_URL:http://localhost:5000}
+            - id: anomaly-service-route
+              uri: ${app.services.anomaly-url}
               predicates:
-                - Path=/course-aggregate/**
-              filters:
-                - RewritePath=/course-aggregate(?<segment>/.*|), /api/course-aggregate\${segment}
+                - Path=/api/anomalies/**, /api/alerts/**, /api/interventions/**
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: "health,info,metrics,prometheus"
-  metrics:
-    export:
-      prometheus:
-        enabled: true
-    tags:
-      application: ${spring.application.name}
-      uri: "http_server_requests"
-    endpoint:
-      gateway:
-        enabled: true
-      metrics:
-        enabled: true
-      prometheus:
-        enabled: true
-      health:
-        show-details: always
-    distribution:
-      percentiles-histogram: # enable histogram for percentile
-        http.server.requests: true
-      slo:
-        http.server.requests: 10ms, 50ms, 100ms, 500ms, 1s
+            - id: ai-inference-route
+              uri: ${app.services.ai-url}
+              predicates:
+                - Path=/ai/**
 
-
-# Security
+  # Sécurité : validation des JWT émis par Keycloak
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/industryguard-realm}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/certs}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,metrics,prometheus"
+  endpoint:
+    health:
+      show-details: always
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 10ms, 50ms, 100ms, 500ms, 1s
+
 logging:
   level:
     root: INFO
-    io.example.springcloud.gateway: DEBUG
+    com.example.springcloud.gateway: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{trace_id:-N/A}] [%X{span_id:-N/A}] %-5level %logger{36} - %msg%n"
 ---
-app:
-  jwk-set-uri: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
+# Profil docker : seuls les noms d'hôtes changent (noms des services du docker-compose)
 spring:
   config:
     activate:
       on-profile: docker
-  cloud:
-    gateway:
-      server:
-        webflux:
-          routes:
-            - id: course-service-route
-              uri: http://course:8080
-              predicates:
-                - Path=/courses/**
-              filters:
-                - RewritePath=/courses(?<segment>/.*|), /api/courses\${segment}
-            - id: review-service-route
-              uri: http://review:8080
-              predicates:
-                - Path=/reviews/**
-              filters:
-                - RewritePath=/reviews(?<segment>/.*|), /api/reviews\${segment}
-            - id: course-aggregate-route
-              uri: http://course-composite:8080
-              predicates:
-                - Path=/course-aggregate/**
-              filters:
-                - RewritePath=/course-aggregate(?<segment>/.*|), /api/course-aggregate\${segment}
+
+app:
+  jwk-set-uri: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
+  services:
+    equipment-url: http://equipment-service:8080
+    telemetry-url: http://telemetry-service:8080
+    anomaly-url: http://anomaly-service:8080
+    ai-url: http://ai-inference:8000
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
   security:
     oauth2:
       resourceserver:
