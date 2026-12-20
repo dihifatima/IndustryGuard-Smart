@@ -1,0 +1,72 @@
+<div class="card">
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <h5 class="m-0">Équipements</h5>
+        <button *appHasRole="writeRoles" pButton pRipple type="button" icon="pi pi-plus"
+                label="Nouvel équipement" routerLink="/equipments/new"></button>
+    </div>
+
+    <form [formGroup]="filters" class="p-fluid formgrid grid mb-3">
+        <div class="field col-12 md:col-3">
+            <span class="p-input-icon-left">
+                <i class="pi pi-search"></i>
+                <input pInputText type="text" formControlName="q" placeholder="Nom, code ou n° de série" />
+            </span>
+        </div>
+        <div class="field col-12 md:col-3">
+            <input pInputText type="text" formControlName="type" placeholder="Type (exact)" />
+        </div>
+        <div class="field col-12 md:col-2">
+            <input pInputText type="text" formControlName="site" placeholder="Site (exact)" />
+        </div>
+        <div class="field col-12 md:col-2">
+            <p-dropdown formControlName="state" [options]="stateOptions" optionLabel="label" optionValue="value"
+                        placeholder="État" [showClear]="true"></p-dropdown>
+        </div>
+        <div class="field col-12 md:col-2">
+            <button pButton pRipple type="button" class="p-button-outlined" icon="pi pi-filter-slash"
+                    label="Réinitialiser" (click)="resetFilters()"></button>
+        </div>
+    </form>
+
+    <p-table [value]="items" [lazy]="true" (onLazyLoad)="onLazyLoad($event)" [loading]="loading"
+             [paginator]="true" [rows]="rows" [first]="first" [totalRecords]="total"
+             [rowsPerPageOptions]="[10, 20, 50]" [sortField]="sortField" [sortOrder]="sortOrder"
+             currentPageReportTemplate="{first}–{last} sur {totalRecords}" [showCurrentPageReport]="true"
+             responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+            <tr>
+                <th pSortableColumn="code">Code <p-sortIcon field="code"></p-sortIcon></th>
+                <th pSortableColumn="name">Nom <p-sortIcon field="name"></p-sortIcon></th>
+                <th pSortableColumn="type">Type <p-sortIcon field="type"></p-sortIcon></th>
+                <th>Site</th>
+                <th>État</th>
+                <th class="actions-col"></th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-item>
+            <tr>
+                <td class="font-medium">{{ item.code }}</td>
+                <td>{{ item.name }}</td>
+                <td>{{ item.type || '—' }}</td>
+                <td>{{ item.site || '—' }}</td>
+                <td>
+                    <p-tag *ngIf="item.state" [value]="stateLabel(item.state)" [severity]="stateSeverity(item.state)"></p-tag>
+                    <span *ngIf="!item.state">—</span>
+                </td>
+                <td class="text-right white-space-nowrap">
+                    <button pButton pRipple type="button" icon="pi pi-eye" class="p-button-rounded p-button-text"
+                            [routerLink]="['/equipments', item.id]"></button>
+                    <ng-container *appHasRole="writeRoles">
+                        <button pButton pRipple type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-success"
+                                [routerLink]="['/equipments', item.id, 'edit']"></button>
+                        <button pButton pRipple type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger"
+                                (click)="confirmDelete(item)"></button>
+                    </ng-container>
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr><td colspan="6" class="text-center text-600 py-4">Aucun équipement trouvé.</td></tr>
+        </ng-template>
+    </p-table>
+</div>

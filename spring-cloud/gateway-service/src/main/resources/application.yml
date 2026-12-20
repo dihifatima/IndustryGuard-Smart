@@ -9,8 +9,8 @@ app:
 server:
   port: 9000
   netty:
-    connection-timeouts: 2s
-    idle-timeouts: 15s
+    connection-timeout: 2s
+    idle-timeout: 15s
   shutdown: graceful
 
 spring:
@@ -30,6 +30,13 @@ spring:
                 allowedMethods: "GET,POST,PUT,DELETE,OPTIONS"
                 allowedHeaders: "*"
           routes:
+            - id: equipment-openapi
+              uri: ${app.services.equipment-url}
+              predicates:
+                - Path=/equipment-service/v3/api-docs
+              filters:
+                - RewritePath=/equipment-service/(?<segment>.*), /$\{segment}
+
             - id: equipment-service-route
               uri: ${app.services.equipment-url}
               predicates:
@@ -58,6 +65,12 @@ spring:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/industryguard-realm}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/certs}
 
+springdoc:
+  swagger-ui:
+    urls:
+      - name: equipment-service
+        url: /equipment-service/v3/api-docs
+
 management:
   endpoints:
     web:
@@ -77,7 +90,7 @@ management:
       percentiles-histogram:
         http.server.requests: true
       slo:
-        http.server.requests: 10ms, 50ms, 100ms, 500ms, 1s
+        "[http.server.requests]": 10ms, 50ms, 100ms, 500ms, 1s
 
 logging:
   level:
@@ -91,6 +104,12 @@ spring:
   config:
     activate:
       on-profile: docker
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/industryguard-realm
+          jwk-set-uri: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
 
 app:
   jwk-set-uri: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
@@ -99,15 +118,3 @@ app:
     telemetry-url: http://telemetry-service:8080
     anomaly-url: http://anomaly-service:8080
     ai-url: http://ai-inference:8000
-
----
-spring:
-  config:
-    activate:
-      on-profile: docker
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: http://keycloak:8080/realms/industryguard-realm
-          jwk-set-uri: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs

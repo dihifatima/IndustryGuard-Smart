@@ -1,0 +1,181 @@
+<div *ngIf="loading" class="card"><p class="text-600 m-0">Chargement…</p></div>
+
+<ng-container *ngIf="equipment as eq">
+    <div class="card">
+        <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <div>
+                <h5 class="m-0">{{ eq.name }}</h5>
+                <span class="text-600">{{ eq.code }}</span>
+            </div>
+            <div class="flex gap-2">
+                <button pButton pRipple type="button" icon="pi pi-arrow-left" label="Retour" class="p-button-text"
+                        routerLink="/equipments"></button>
+                <ng-container *appHasRole="writeRoles">
+                    <button pButton pRipple type="button" icon="pi pi-pencil" label="Modifier"
+                            [routerLink]="['/equipments', eq.id, 'edit']"></button>
+                    <button pButton pRipple type="button" icon="pi pi-trash" label="Supprimer" class="p-button-danger"
+                            (click)="confirmDeleteEquipment()"></button>
+                </ng-container>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="col-12 md:col-4"><div class="label">Type</div>{{ eq.type || '—' }}</div>
+            <div class="col-12 md:col-4"><div class="label">Numéro de série</div>{{ eq.serialNumber || '—' }}</div>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="col-12 lg:col-6">
+            <div class="card h-full">
+                <div class="flex align-items-center justify-content-between mb-3">
+                    <h6 class="m-0">Statut</h6>
+                    <button *appHasRole="writeRoles" pButton pRipple type="button" icon="pi pi-pencil"
+                            class="p-button-rounded p-button-text" (click)="openStatus()"></button>
+                </div>
+                <ng-container *ngIf="eq.machineStatus as st; else aucunStatut">
+                    <p-tag [value]="stateLabel(st.state)" [severity]="stateSeverity(st.state)"></p-tag>
+                    <div class="mt-3"><span class="label">Motif</span> {{ st.reason || '—' }}</div>
+                    <div class="mt-2"><span class="label">Mis à jour</span> {{ st.updatedAt ? (st.updatedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}</div>
+                </ng-container>
+                <ng-template #aucunStatut><span class="text-600">Aucun statut défini.</span></ng-template>
+            </div>
+        </div>
+
+        <div class="col-12 lg:col-6">
+            <div class="card h-full">
+                <div class="flex align-items-center justify-content-between mb-3">
+                    <h6 class="m-0">Localisation</h6>
+                    <button *appHasRole="writeRoles" pButton pRipple type="button" icon="pi pi-pencil"
+                            class="p-button-rounded p-button-text" (click)="openLocation()"></button>
+                </div>
+                <div class="grid">
+                    <div class="col-6"><div class="label">Site</div>{{ eq.location?.site || '—' }}</div>
+                    <div class="col-6"><div class="label">Atelier</div>{{ eq.location?.workshop || '—' }}</div>
+                    <div class="col-6"><div class="label">Ligne</div>{{ eq.location?.line || '—' }}</div>
+                    <div class="col-6"><div class="label">Zone</div>{{ eq.location?.zone || '—' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h6 class="mt-0 mb-3">Caractéristiques</h6>
+        <p-table [value]="eq.characteristics" styleClass="p-datatable-sm" responsiveLayout="scroll">
+            <ng-template pTemplate="header"><tr><th>Nom</th><th>Valeur</th><th>Unité</th></tr></ng-template>
+            <ng-template pTemplate="body" let-c>
+                <tr><td>{{ c.name }}</td><td>{{ c.value || '—' }}</td><td>{{ c.unit || '—' }}</td></tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage"><tr><td colspan="3" class="text-600">Aucune caractéristique.</td></tr></ng-template>
+        </p-table>
+    </div>
+
+    <div class="card">
+        <div class="flex align-items-center justify-content-between mb-3">
+            <h6 class="m-0">Capteurs</h6>
+            <button *appHasRole="writeRoles" pButton pRipple type="button" icon="pi pi-plus" label="Ajouter un capteur"
+                    class="p-button-sm" (click)="openSensor()"></button>
+        </div>
+        <p-table [value]="sensors" styleClass="p-datatable-sm" responsiveLayout="scroll">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th>Code</th><th>Type</th><th>Fréquence</th><th>Unité</th><th>État</th><th>Dernière calibration</th>
+                    <th *appHasRole="writeRoles"></th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-s>
+                <tr>
+                    <td class="font-medium">{{ s.code }}</td>
+                    <td>{{ s.sensorType }}</td>
+                    <td>{{ s.samplingRateHz != null ? s.samplingRateHz + ' Hz' : '—' }}</td>
+                    <td>{{ s.unit || '—' }}</td>
+                    <td><p-tag [value]="s.active ? 'Actif' : 'Inactif'" [severity]="s.active ? 'success' : 'warning'"></p-tag></td>
+                    <td>{{ s.lastCalibratedAt ? (s.lastCalibratedAt | date: 'dd/MM/yyyy HH:mm') : 'Jamais' }}</td>
+                    <td *appHasRole="writeRoles" class="text-right white-space-nowrap">
+                        <button pButton pRipple type="button" class="p-button-rounded p-button-text"
+                                [icon]="s.active ? 'pi pi-pause' : 'pi pi-play'" (click)="toggleSensor(s)"></button>
+                        <button pButton pRipple type="button" icon="pi pi-sliders-h" class="p-button-rounded p-button-text"
+                                (click)="confirmCalibrate(s)"></button>
+                        <button pButton pRipple type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-success"
+                                (click)="openSensor(s)"></button>
+                        <button pButton pRipple type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger"
+                                (click)="confirmDeleteSensor(s)"></button>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-600">Aucun capteur.</td></tr></ng-template>
+        </p-table>
+    </div>
+</ng-container>
+
+<!-- Dialogue statut -->
+<p-dialog header="Modifier le statut" [(visible)]="statusDialog" [modal]="true" [style]="{width: '28rem'}">
+    <form [formGroup]="statusForm" class="p-fluid" (ngSubmit)="saveStatus()">
+        <div class="field">
+            <label>État *</label>
+            <p-dropdown formControlName="state" [options]="stateOptions" optionLabel="label" optionValue="value"
+                        appendTo="body"></p-dropdown>
+            <small class="p-error" *ngIf="statusError('state') as msg">{{ msg }}</small>
+        </div>
+        <div class="field">
+            <label>Motif</label>
+            <input pInputText formControlName="reason" />
+            <small class="p-error" *ngIf="statusError('reason') as msg">{{ msg }}</small>
+        </div>
+        <div class="flex justify-content-end gap-2">
+            <button pButton type="button" label="Annuler" class="p-button-text w-auto" (click)="statusDialog = false"></button>
+            <button pButton type="submit" label="Enregistrer" class="w-auto" [loading]="saving"></button>
+        </div>
+    </form>
+</p-dialog>
+
+<!-- Dialogue localisation -->
+<p-dialog header="Modifier la localisation" [(visible)]="locationDialog" [modal]="true" [style]="{width: '28rem'}">
+    <form [formGroup]="locationForm" class="p-fluid" (ngSubmit)="saveLocation()">
+        <div class="field" *ngFor="let f of [['site','Site'],['workshop','Atelier'],['line','Ligne'],['zone','Zone']]">
+            <label>{{ f[1] }}</label>
+            <input pInputText [formControlName]="f[0]" />
+            <small class="p-error" *ngIf="locationError(f[0]) as msg">{{ msg }}</small>
+        </div>
+        <div class="flex justify-content-end gap-2">
+            <button pButton type="button" label="Annuler" class="p-button-text w-auto" (click)="locationDialog = false"></button>
+            <button pButton type="submit" label="Enregistrer" class="w-auto" [loading]="saving"></button>
+        </div>
+    </form>
+</p-dialog>
+
+<!-- Dialogue capteur -->
+<p-dialog [header]="editingSensor ? 'Modifier le capteur' : 'Nouveau capteur'" [(visible)]="sensorDialog" [modal]="true"
+          [style]="{width: '30rem'}">
+    <form [formGroup]="sensorForm" class="p-fluid" (ngSubmit)="saveSensor()">
+        <div class="field">
+            <label>Code *</label>
+            <input pInputText formControlName="code" />
+            <small class="p-error" *ngIf="sensorError('code') as msg">{{ msg }}</small>
+        </div>
+        <div class="field">
+            <label>Type de capteur *</label>
+            <input pInputText formControlName="sensorType" />
+            <small class="p-error" *ngIf="sensorError('sensorType') as msg">{{ msg }}</small>
+        </div>
+        <div class="formgrid grid">
+            <div class="field col-6">
+                <label>Fréquence (Hz)</label>
+                <p-inputNumber formControlName="samplingRateHz" [maxFractionDigits]="3"></p-inputNumber>
+                <small class="p-error" *ngIf="sensorError('samplingRateHz') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-6">
+                <label>Unité</label>
+                <input pInputText formControlName="unit" />
+                <small class="p-error" *ngIf="sensorError('unit') as msg">{{ msg }}</small>
+            </div>
+        </div>
+        <div class="field flex align-items-center gap-2">
+            <p-inputSwitch formControlName="active"></p-inputSwitch><span>Actif</span>
+        </div>
+        <div class="flex justify-content-end gap-2">
+            <button pButton type="button" label="Annuler" class="p-button-text w-auto" (click)="sensorDialog = false"></button>
+            <button pButton type="submit" label="Enregistrer" class="w-auto" [loading]="saving"></button>
+        </div>
+    </form>
+</p-dialog>

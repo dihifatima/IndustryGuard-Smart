@@ -15,13 +15,17 @@ const routes: Routes = [
         component: AppLayoutComponent,
         canActivate: [RoleGuard],
         children: [
-    {
-        path: 'dashboard',
-        loadComponent: () => import('./features/dashboard/dashboard.component')
-            .then(m => m.DashboardComponent)
-    }
-]
-        
+            {
+                path: 'dashboard',
+                loadComponent: () => import('./features/dashboard/dashboard.component')
+                    .then(m => m.DashboardComponent)
+            },
+            {
+                path: 'equipments',
+                loadChildren: () => import('./features/equipments/equipments.routes')
+                    .then(m => m.EQUIPMENT_ROUTES)
+            }
+        ]
     },
     {path: 'denied', loadChildren: () => import('./demo/components/auth/access/access.module').then(m => m.AccessModule)},
     {path: '**', component: NotfoundComponent}

@@ -1,13 +1,11 @@
-# Infrastructure IndustryGuard Smart : PostgreSQL (3 bases métier + 1 base Keycloak) et Keycloak.
-# Lancer : docker compose -f docker-compose-infra.yml up -d
 services:
   postgres:
     image: postgres:17.4
     container_name: postgres
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-igs}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-igs_pwd}
-      POSTGRES_DB: equipment_db          # créée automatiquement ; les autres via init.sql
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      POSTGRES_DB: postgres        # base par défaut, qu'aucun service n'utilise
     ports:
       - "5432:5432"
     healthcheck:
@@ -27,12 +25,12 @@ services:
     container_name: keycloak
     command: ["start-dev", "--import-realm"]
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?KEYCLOAK_ADMIN_USER manquant dans .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD manquant dans .env}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
-      KC_DB_USERNAME: ${POSTGRES_USER:-igs}
-      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-igs_pwd}
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_HEALTH_ENABLED: "true"
     ports:
       - "8081:8080"

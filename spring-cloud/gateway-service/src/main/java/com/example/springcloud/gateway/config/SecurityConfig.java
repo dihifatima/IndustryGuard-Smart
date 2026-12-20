@@ -43,15 +43,27 @@ public class SecurityConfig {
         this.allowedOrigins = allowedOrigins;
     }
 
+
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
-                        // Pré-requêtes CORS et endpoints publics
+                        // Pré-requêtes CORS, endpoints publics et documentation Swagger / OpenAPI
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
-                        .pathMatchers("/api/public", "/actuator/health/**", "/actuator/prometheus").permitAll()
+                        .pathMatchers(
+                                "/api/public",
+                                "/actuator/health/**",
+                                "/actuator/prometheus",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/webjars/**",
+                                "/equipment-service/v3/api-docs",
+                                "/equipment-service/api-docs",
+                                "/*/v3/api-docs"
+                        ).permitAll()
 
                         // Équipements et capteurs : lecture pour tous, écriture ADMIN + MANAGER
                         .pathMatchers(HttpMethod.GET, "/api/equipment/**", "/api/sensors/**")
@@ -100,7 +112,6 @@ public class SecurityConfig {
 
         return http.build();
     }
-
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();

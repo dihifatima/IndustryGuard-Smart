@@ -1,9 +1,9 @@
 package ma.emsi.industryguard.equipment_service.entity;
 
-package ma.emsi.industryguard.equipment_service.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import ma.emsi.industryguard.equipment_service.enumeration.MachineState;
 
 import java.time.Instant;
 import java.util.UUID;

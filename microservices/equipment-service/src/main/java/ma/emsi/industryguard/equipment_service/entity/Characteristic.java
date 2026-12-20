@@ -1,6 +1,5 @@
 package ma.emsi.industryguard.equipment_service.entity;
 
-package ma.emsi.industryguard.equipment_service.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
