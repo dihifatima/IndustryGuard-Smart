@@ -1,0 +1,54 @@
+<div class="card">
+    <h5 class="mb-4">{{ isEdit ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h5>
+
+    <form [formGroup]="form" (ngSubmit)="save()" class="p-fluid" *ngIf="!loading; else chargement">
+        <div class="formgrid grid">
+            <div class="field col-12 md:col-6">
+                <label for="username">Identifiant *</label>
+                <input id="username" pInputText formControlName="username" autocomplete="off" />
+                <small class="text-600" *ngIf="isEdit">L'identifiant ne peut pas être modifié.</small>
+                <small class="p-error" *ngIf="error('username') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-6">
+                <label for="email">E-mail *</label>
+                <input id="email" type="email" pInputText formControlName="email" />
+                <small class="p-error" *ngIf="error('email') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-6">
+                <label for="firstName">Prénom *</label>
+                <input id="firstName" pInputText formControlName="firstName" />
+                <small class="p-error" *ngIf="error('firstName') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-6">
+                <label for="lastName">Nom *</label>
+                <input id="lastName" pInputText formControlName="lastName" />
+                <small class="p-error" *ngIf="error('lastName') as msg">{{ msg }}</small>
+            </div>
+
+            <ng-container *ngIf="!isEdit">
+                <div class="field col-12 md:col-6">
+                    <label for="role">Rôle *</label>
+                    <p-dropdown inputId="role" formControlName="role" [options]="roleOptions"
+                                optionLabel="label" optionValue="value" placeholder="Choisir un rôle"></p-dropdown>
+                    <small class="p-error" *ngIf="error('role') as msg">{{ msg }}</small>
+                </div>
+                <div class="field col-12 md:col-6">
+                    <label for="temporaryPassword">Mot de passe temporaire *</label>
+                    <div class="p-inputgroup">
+                        <input id="temporaryPassword" pInputText formControlName="temporaryPassword" autocomplete="off" />
+                        <button pButton type="button" icon="pi pi-refresh" title="Générer" (click)="generate()"></button>
+                    </div>
+                    <small class="text-600">Affiché une seule fois après la création.</small>
+                    <small class="p-error block" *ngIf="error('temporaryPassword') as msg">{{ msg }}</small>
+                </div>
+            </ng-container>
+        </div>
+
+        <div class="flex gap-2 justify-content-end mt-3">
+            <button pButton pRipple type="button" class="p-button-text" label="Annuler" routerLink="/users"></button>
+            <button pButton pRipple type="submit" icon="pi pi-save" [label]="isEdit ? 'Enregistrer' : 'Créer'"
+                    [loading]="saving"></button>
+        </div>
+    </form>
+    <ng-template #chargement><p class="text-600">Chargement…</p></ng-template>
+</div>

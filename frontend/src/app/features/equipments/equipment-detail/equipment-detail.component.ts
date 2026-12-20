@@ -18,7 +18,7 @@ import {SensorService} from '../../../core/services/sensor.service';
 import {Equipment, MACHINE_STATE_OPTIONS, stateLabel, stateSeverity} from '../../../core/models/equipment.model';
 import {Sensor} from '../../../core/models/sensor.model';
 import {HasRoleDirective} from '../../../core/auth/has-role.directive';
-import {WRITE_ROLES} from '../../../core/auth/permissions';
+import {DELETE_ROLES, WRITE_ROLES} from '../../../core/auth/permissions';
 import {applyServerErrors, emptyToNull, fieldError} from '../../../core/forms/form-errors';
 
 @Component({
@@ -32,6 +32,7 @@ import {applyServerErrors, emptyToNull, fieldError} from '../../../core/forms/fo
 })
 export class EquipmentDetailComponent implements OnInit {
     readonly writeRoles = WRITE_ROLES;
+    readonly deleteRoles = DELETE_ROLES;
     readonly stateOptions = MACHINE_STATE_OPTIONS;
     readonly stateLabel = stateLabel;
     readonly stateSeverity = stateSeverity;

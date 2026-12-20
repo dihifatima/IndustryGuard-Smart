@@ -24,6 +24,11 @@ const routes: Routes = [
                 path: 'equipments',
                 loadChildren: () => import('./features/equipments/equipments.routes')
                     .then(m => m.EQUIPMENT_ROUTES)
+            },
+            {
+                path: 'users',
+                loadChildren: () => import('./features/users/users.routes')
+                    .then(m => m.USER_ROUTES)
             }
         ]
     },

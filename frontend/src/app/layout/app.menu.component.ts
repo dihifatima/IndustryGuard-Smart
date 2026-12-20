@@ -1,6 +1,6 @@
 import {Component} from '@angular/core';
 import {AppRole, AuthService} from '../core/auth/auth.service';
-import {READ_ROLES} from '../core/auth/permissions';
+import {ADMIN_ROLES, READ_ROLES, TECHNICIAN_LIST_ROLES} from '../core/auth/permissions';
 
 interface MenuEntry {
     label: string;
@@ -24,7 +24,9 @@ export class AppMenuComponent {
         {label: 'Télémétrie', icon: 'pi pi-wave-pulse', routerLink: ['/telemetry'], roles: READ_ROLES},
         {label: 'Anomalies', icon: 'pi pi-search', routerLink: ['/anomalies'], roles: READ_ROLES},
         {label: 'Alertes', icon: 'pi pi-bell', routerLink: ['/alerts'], roles: READ_ROLES},
-        {label: 'Interventions', icon: 'pi pi-wrench', routerLink: ['/interventions'], roles: READ_ROLES}
+        {label: 'Interventions', icon: 'pi pi-wrench', routerLink: ['/interventions'], roles: READ_ROLES},
+        {label: 'Techniciens', icon: 'pi pi-users', routerLink: ['/users/technicians'], roles: TECHNICIAN_LIST_ROLES},
+        {label: 'Utilisateurs', icon: 'pi pi-user-edit', routerLink: ['/users'], roles: ADMIN_ROLES}
     ];
 
     model: any[];

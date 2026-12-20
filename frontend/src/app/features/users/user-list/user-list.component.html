@@ -1,0 +1,86 @@
+<div class="card">
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <h5 class="m-0">Utilisateurs</h5>
+        <button pButton pRipple type="button" icon="pi pi-plus" label="Nouvel utilisateur"
+                routerLink="/users/new"></button>
+    </div>
+
+    <p-table #dt [value]="users" [loading]="loading" [paginator]="true" [rows]="10"
+             [rowsPerPageOptions]="[10, 20, 50]" dataKey="id"
+             [globalFilterFields]="['username', 'email', 'firstName', 'lastName']"
+             currentPageReportTemplate="{first}–{last} sur {totalRecords}" [showCurrentPageReport]="true"
+             responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="caption">
+            <span class="p-input-icon-left">
+                <i class="pi pi-search"></i>
+                <input pInputText type="text" placeholder="Nom, identifiant ou e-mail"
+                       (input)="dt.filterGlobal($any($event.target).value, 'contains')" />
+            </span>
+        </ng-template>
+        <ng-template pTemplate="header">
+            <tr>
+                <th pSortableColumn="username">Identifiant <p-sortIcon field="username"></p-sortIcon></th>
+                <th pSortableColumn="lastName">Nom <p-sortIcon field="lastName"></p-sortIcon></th>
+                <th pSortableColumn="email">E-mail <p-sortIcon field="email"></p-sortIcon></th>
+                <th class="role-col" pSortableColumn="role">Rôle <p-sortIcon field="role"></p-sortIcon></th>
+                <th>Actif</th>
+                <th class="actions-col"></th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-u>
+            <tr>
+                <td class="font-medium">
+                    {{ u.username }}
+                    <p-tag *ngIf="isSelf(u)" value="Vous" severity="info" styleClass="ml-2"></p-tag>
+                </td>
+                <td>{{ fullName(u) }}</td>
+                <td>{{ u.email }}</td>
+                <td>
+                    <p-dropdown *ngIf="!isSelf(u); else ownRole" appendTo="body" styleClass="w-full"
+                                [options]="roleOptions" optionLabel="label" optionValue="value"
+                                [ngModel]="u.role" (onChange)="requestRoleChange(u, $event.value)"></p-dropdown>
+                    <ng-template #ownRole>
+                        <p-tag [value]="roleLabel(u.role)" [severity]="roleSeverity(u.role)"></p-tag>
+                    </ng-template>
+                </td>
+                <td>
+                    <p-inputSwitch [ngModel]="u.enabled" [disabled]="isSelf(u)"
+                                   (onChange)="requestStatusChange(u, $event.checked)"></p-inputSwitch>
+                </td>
+                <td class="text-right white-space-nowrap">
+                    <button pButton pRipple type="button" icon="pi pi-pencil" title="Modifier"
+                            class="p-button-rounded p-button-text p-button-success"
+                            [routerLink]="['/users', u.id, 'edit']"></button>
+                    <button pButton pRipple type="button" icon="pi pi-key"
+                            class="p-button-rounded p-button-text p-button-warning"
+                            title="Réinitialiser le mot de passe" (click)="openReset(u)"></button>
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr><td colspan="6" class="text-center text-600 py-4">Aucun utilisateur trouvé.</td></tr>
+        </ng-template>
+    </p-table>
+</div>
+
+<p-dialog [(visible)]="resetDialog" [modal]="true" [draggable]="false" [style]="{width: '28rem'}"
+          header="Réinitialiser le mot de passe">
+    <p class="mt-0">
+        Nouveau mot de passe temporaire pour <strong>{{ resetTarget?.username }}</strong>.
+        Il ne sera affiché qu'une seule fois : communiquez-le à l'utilisateur.
+    </p>
+    <div class="p-fluid">
+        <div class="p-inputgroup">
+            <input pInputText type="text" [formControl]="password" placeholder="8 caractères minimum" autocomplete="off" />
+            <button pButton type="button" icon="pi pi-refresh" title="Générer" (click)="generate()"></button>
+            <button pButton type="button" icon="pi pi-copy" title="Copier" class="p-button-secondary"
+                    [disabled]="!password.value" (click)="copyPassword()"></button>
+        </div>
+        <small class="p-error" *ngIf="passwordError() as msg">{{ msg }}</small>
+    </div>
+    <ng-template pTemplate="footer">
+        <button pButton type="button" class="p-button-text" label="Annuler" (click)="resetDialog = false"></button>
+        <button pButton type="button" label="Réinitialiser" icon="pi pi-key" [loading]="resetting"
+                (click)="confirmReset()"></button>
+    </ng-template>
+</p-dialog>

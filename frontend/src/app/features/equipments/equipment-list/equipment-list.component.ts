@@ -14,7 +14,7 @@ import {catchError, debounceTime, switchMap, tap} from 'rxjs/operators';
 import {EquipmentService} from '../../../core/services/equipment.service';
 import {EquipmentSummary, MACHINE_STATE_OPTIONS, stateLabel, stateSeverity} from '../../../core/models/equipment.model';
 import {HasRoleDirective} from '../../../core/auth/has-role.directive';
-import {WRITE_ROLES} from '../../../core/auth/permissions';
+import {DELETE_ROLES, WRITE_ROLES} from '../../../core/auth/permissions';
 
 interface LazyEvent {
     first?: number;
@@ -33,6 +33,7 @@ interface LazyEvent {
 })
 export class EquipmentListComponent implements OnInit, OnDestroy {
     readonly writeRoles = WRITE_ROLES;
+    readonly deleteRoles = DELETE_ROLES;
     readonly stateOptions = MACHINE_STATE_OPTIONS;
     readonly stateLabel = stateLabel;
     readonly stateSeverity = stateSeverity;

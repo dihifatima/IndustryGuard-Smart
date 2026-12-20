@@ -59,7 +59,8 @@
                     <ng-container *appHasRole="writeRoles">
                         <button pButton pRipple type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-success"
                                 [routerLink]="['/equipments', item.id, 'edit']"></button>
-                        <button pButton pRipple type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger"
+                        <button *appHasRole="deleteRoles" pButton pRipple type="button" icon="pi pi-trash"
+                                class="p-button-rounded p-button-text p-button-danger"
                                 (click)="confirmDelete(item)"></button>
                     </ng-container>
                 </td>

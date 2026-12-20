@@ -13,6 +13,7 @@ scrape_configs:
           - 'equipment-service:8080'
           - 'telemetry-service:8080'
           - 'anomaly-service:8080'
+          - 'user-service:8080'
           - 'gateway-service:9000'
         labels:
           namespace: 'industryguard'

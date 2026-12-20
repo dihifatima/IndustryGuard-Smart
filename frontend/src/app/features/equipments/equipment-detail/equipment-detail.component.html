@@ -13,8 +13,8 @@
                 <ng-container *appHasRole="writeRoles">
                     <button pButton pRipple type="button" icon="pi pi-pencil" label="Modifier"
                             [routerLink]="['/equipments', eq.id, 'edit']"></button>
-                    <button pButton pRipple type="button" icon="pi pi-trash" label="Supprimer" class="p-button-danger"
-                            (click)="confirmDeleteEquipment()"></button>
+                    <button *appHasRole="deleteRoles" pButton pRipple type="button" icon="pi pi-trash" label="Supprimer"
+                            class="p-button-danger" (click)="confirmDeleteEquipment()"></button>
                 </ng-container>
             </div>
         </div>
@@ -98,7 +98,8 @@
                                 (click)="confirmCalibrate(s)"></button>
                         <button pButton pRipple type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-success"
                                 (click)="openSensor(s)"></button>
-                        <button pButton pRipple type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger"
+                        <button *appHasRole="deleteRoles" pButton pRipple type="button" icon="pi pi-trash"
+                                class="p-button-rounded p-button-text p-button-danger"
                                 (click)="confirmDeleteSensor(s)"></button>
                     </td>
                 </tr>

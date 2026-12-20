@@ -103,6 +103,15 @@ public class SecurityConfig {
                         .pathMatchers("/ai/**")
                         .hasAnyRole(ADMIN, MANAGER)
 
+                        // Utilisateurs : profil pour tout utilisateur connecté,
+                        // liste des techniciens ADMIN + MANAGER, tout le reste ADMIN
+                        .pathMatchers(HttpMethod.GET, "/api/users/me")
+                        .authenticated()
+                        .pathMatchers(HttpMethod.GET, "/api/users/technicians")
+                        .hasAnyRole(ADMIN, MANAGER)
+                        .pathMatchers("/api/users/**")
+                        .hasRole(ADMIN)
+
                         // Tout le reste : utilisateur authentifié
                         .anyExchange().authenticated()
                 )
@@ -116,7 +125,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of(allowedOrigins.split(",")));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setMaxAge(3600L);
 

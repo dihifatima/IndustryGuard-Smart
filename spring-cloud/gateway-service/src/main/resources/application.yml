@@ -2,6 +2,7 @@ app:
   jwk-set-uri: ${APP_KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/certs}
   services:
     equipment-url: ${EQUIPMENT_SERVICE_URL:http://localhost:9001}
+    user-url: ${USER_SERVICE_URL:http://localhost:8083}
     telemetry-url: ${TELEMETRY_SERVICE_URL:http://localhost:9002}
     anomaly-url: ${ANOMALY_SERVICE_URL:http://localhost:9003}
     ai-url: ${AI_INFERENCE_URL:http://localhost:8000}
@@ -27,7 +28,7 @@ spring:
             cors-configurations:
               '[/**]':
                 allowedOrigins: "http://localhost:4200"
-                allowedMethods: "GET,POST,PUT,DELETE,OPTIONS"
+                allowedMethods: "GET,POST,PUT,PATCH,DELETE,OPTIONS"
                 allowedHeaders: "*"
           routes:
             - id: equipment-openapi
@@ -41,6 +42,11 @@ spring:
               uri: ${app.services.equipment-url}
               predicates:
                 - Path=/api/equipment/**, /api/sensors/**
+
+            - id: user-service-route
+              uri: ${app.services.user-url}
+              predicates:
+                - Path=/api/users/**
 
             - id: telemetry-service-route
               uri: ${app.services.telemetry-url}
@@ -115,6 +121,7 @@ app:
   jwk-set-uri: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
   services:
     equipment-url: http://equipment-service:8080
+    user-url: http://user-service:8080
     telemetry-url: http://telemetry-service:8080
     anomaly-url: http://anomaly-service:8080
     ai-url: http://ai-inference:8000

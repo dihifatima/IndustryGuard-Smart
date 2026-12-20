@@ -39,7 +39,13 @@ export class ErrorInterceptor implements HttpInterceptor {
                 break;
             case 403:
                 summary = 'Accès refusé';
-                detail = 'Vous n\'avez pas les droits nécessaires pour cette action.';
+                // 403 d'une règle métier (ProblemDetail du service, ex. dernier admin actif) : on affiche son message.
+                // 403 du gateway (rôle insuffisant) : corps vide, message générique.
+                detail = problem.detail || 'Vous n\'avez pas les droits nécessaires pour cette action.';
+                break;
+            case 502:
+                summary = 'Authentification indisponible';
+                detail = 'Service d\'authentification indisponible, réessayez.';
                 break;
         }
         this.messages.add({severity: 'error', summary, detail, life: 6000});

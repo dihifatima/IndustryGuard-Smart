@@ -10,6 +10,8 @@ export function fieldError(form: AbstractControl, path: string): string | null {
     if (e['server']) return e['server'];
     if (e['required']) return 'Champ obligatoire';
     if (e['maxlength']) return `Maximum ${e['maxlength'].requiredLength} caractères`;
+    if (e['email']) return 'Adresse e-mail invalide';
+    if (e['minlength']) return `Minimum ${e['minlength'].requiredLength} caractères`;
     if (e['min']) return 'La valeur doit être strictement positive';
     return 'Valeur invalide';
 }
