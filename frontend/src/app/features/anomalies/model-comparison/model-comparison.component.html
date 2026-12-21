@@ -1,0 +1,57 @@
+<div class="card" *ngIf="anomaly">
+    <div class="flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <button pButton icon="pi pi-arrow-left" label="Retour" class="p-button-text mb-2" routerLink="/anomalies"></button>
+            <h2 class="m-0">Détail de l'anomalie : {{ anomaly.anomalyType }}</h2>
+            <p class="text-color-secondary m-0 mt-1">
+                Équipement : {{ anomaly.equipmentName || anomaly.equipmentCode || anomaly.equipmentId }} ·
+                Détectée le {{ anomaly.detectedAt | date:'dd/MM/yyyy HH:mm:ss' }}
+            </p>
+        </div>
+        <div class="flex gap-2 align-items-center">
+            <p-tag [value]="severityLabel(anomaly.severity)" [severity]="severityTag(anomaly.severity)"></p-tag>
+            <p-tag [value]="qualificationLabel(anomaly.qualification)" [severity]="qualificationSeverity(anomaly.qualification)"></p-tag>
+            <button *appHasRole="writeRoles" pButton label="Planifier intervention" icon="pi pi-wrench"
+                    [routerLink]="['/interventions/new']"
+                    [queryParams]="{anomalyId: anomaly.id, equipmentId: anomaly.equipmentId, equipmentName: anomaly.equipmentName}"></button>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="col-12 md:col-4">
+            <div class="surface-card p-3 border-round border-1 surface-border">
+                <h4 class="mt-0">Modèle CNN 1D</h4>
+                <div class="text-2xl font-bold mb-2">{{ (anomaly.cnnScore * 100) | number:'1.1-1' }}%</div>
+                <p-progressBar [value]="anomaly.cnnScore * 100" [showValue]="false"></p-progressBar>
+                <div class="mt-2">Prédiction : <strong>{{ anomaly.cnnPrediction }}</strong></div>
+            </div>
+        </div>
+        <div class="col-12 md:col-4">
+            <div class="surface-card p-3 border-round border-1 surface-border">
+                <h4 class="mt-0">Modèle TCN</h4>
+                <div class="text-2xl font-bold mb-2">{{ (anomaly.tcnScore * 100) | number:'1.1-1' }}%</div>
+                <p-progressBar [value]="anomaly.tcnScore * 100" [showValue]="false"></p-progressBar>
+                <div class="mt-2">Prédiction : <strong>{{ anomaly.tcnPrediction }}</strong></div>
+            </div>
+        </div>
+        <div class="col-12 md:col-4">
+            <div class="surface-card p-3 border-round border-1 surface-border">
+                <h4 class="mt-0">Score Combiné</h4>
+                <div class="text-2xl font-bold mb-2">{{ (anomaly.combinedScore * 100) | number:'1.1-1' }}%</div>
+                <p-progressBar [value]="anomaly.combinedScore * 100" [showValue]="false"></p-progressBar>
+                <div class="mt-2">
+                    Consensus :
+                    <p-tag [value]="anomaly.modelAgreement ? 'Accord' : 'Divergence'"
+                           [severity]="anomaly.modelAgreement ? 'success' : 'warning'"></p-tag>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 surface-ground p-3 border-round" *ngIf="anomaly.description || anomaly.qualificationComment">
+        <p class="m-0" *ngIf="anomaly.description"><strong>Description :</strong> {{ anomaly.description }}</p>
+        <p class="m-0 mt-2" *ngIf="anomaly.qualificationComment">
+            <strong>Qualification ({{ anomaly.qualifiedBy }}) :</strong> {{ anomaly.qualificationComment }}
+        </p>
+    </div>
+</div>

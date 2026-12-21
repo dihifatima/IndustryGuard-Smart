@@ -1,0 +1,103 @@
+<div class="card">
+    <div class="flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="m-0">Interventions</h2>
+            <p class="text-color-secondary m-0 mt-1">Planification, assignation et exécution des interventions</p>
+        </div>
+        <button *appHasRole="writeRoles" pButton pRipple label="Nouvelle intervention" icon="pi pi-plus"
+                routerLink="/interventions/new"></button>
+    </div>
+
+    <form [formGroup]="filters" class="grid formgrid p-fluid mb-3">
+        <div class="col-12 md:col-5">
+            <input pInputText formControlName="q" placeholder="Rechercher par titre, équipement, technicien..."/>
+        </div>
+        <div class="col-12 md:col-3">
+            <p-dropdown formControlName="status" [options]="statusOptions"
+                        optionLabel="label" optionValue="value" [showClear]="true"
+                        placeholder="Statut"></p-dropdown>
+        </div>
+        <div class="col-12 md:col-3">
+            <p-dropdown formControlName="priority" [options]="priorityOptions"
+                        optionLabel="label" optionValue="value" [showClear]="true"
+                        placeholder="Priorité"></p-dropdown>
+        </div>
+        <div class="col-12 md:col-1 flex align-items-center">
+            <button pButton type="button" icon="pi pi-filter-slash" class="p-button-outlined"
+                    pTooltip="Réinitialiser" (click)="resetFilters()"></button>
+        </div>
+    </form>
+
+    <p-table [value]="items" [lazy]="true" (onLazyLoad)="onLazyLoad($event)"
+             [paginator]="true" [rows]="rows" [totalRecords]="total" [loading]="loading"
+             [sortField]="sortField" [sortOrder]="sortOrder"
+             styleClass="p-datatable-sm p-datatable-striped">
+        <ng-template pTemplate="header">
+            <tr>
+                <th>Titre</th>
+                <th>Équipement</th>
+                <th>Technicien</th>
+                <th pSortableColumn="priority">Priorité <p-sortIcon field="priority"></p-sortIcon></th>
+                <th pSortableColumn="status">Statut <p-sortIcon field="status"></p-sortIcon></th>
+                <th pSortableColumn="scheduledAt">Planifiée le <p-sortIcon field="scheduledAt"></p-sortIcon></th>
+                <th style="width: 12rem">Actions</th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-it>
+            <tr>
+                <td>{{ it.title }}</td>
+                <td>{{ it.equipmentName || it.equipmentId }}</td>
+                <td>{{ it.assignedTechnicianName || 'Non assignée' }}</td>
+                <td><p-tag [value]="priorityLabel(it.priority)" [severity]="prioritySeverity(it.priority)"></p-tag></td>
+                <td><p-tag [value]="interventionStatusLabel(it.status)" [severity]="interventionStatusSeverity(it.status)"></p-tag></td>
+                <td>{{ it.scheduledAt ? (it.scheduledAt | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td>
+                    <div class="flex gap-1">
+                        <button *appHasRole="writeRoles" pButton pRipple icon="pi pi-user-plus"
+                                class="p-button-text p-button-sm" pTooltip="Assigner un technicien"
+                                [disabled]="it.status === 'COMPLETED' || it.status === 'CANCELLED'"
+                                (click)="openAssignDialog(it)"></button>
+                        <button *ngIf="it.status === 'PLANNED' || it.status === 'ASSIGNED'"
+                                pButton pRipple icon="pi pi-play" class="p-button-text p-button-info p-button-sm"
+                                pTooltip="Démarrer" (click)="startIntervention(it)"></button>
+                        <button *ngIf="it.status === 'IN_PROGRESS' || it.status === 'ASSIGNED'"
+                                pButton pRipple icon="pi pi-check" class="p-button-text p-button-success p-button-sm"
+                                pTooltip="Terminer" (click)="openCompleteDialog(it)"></button>
+                        <button *appHasRole="writeRoles" pButton pRipple icon="pi pi-times"
+                                class="p-button-text p-button-danger p-button-sm" pTooltip="Annuler"
+                                [disabled]="it.status === 'COMPLETED' || it.status === 'CANCELLED'"
+                                (click)="cancelIntervention(it)"></button>
+                    </div>
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr><td colspan="7" class="text-center py-4 text-color-secondary">Aucune intervention trouvée.</td></tr>
+        </ng-template>
+    </p-table>
+</div>
+
+<p-dialog header="Assigner un technicien" [(visible)]="assignDialogVisible" [modal]="true" [style]="{width: '28rem'}">
+    <form [formGroup]="assignForm" class="p-fluid mt-2">
+        <label class="block mb-1 font-medium">Technicien *</label>
+        <p-dropdown formControlName="assignedTechnicianId" [options]="technicians"
+                    optionLabel="fullName" optionValue="id"
+                    placeholder="Sélectionner un technicien"></p-dropdown>
+    </form>
+    <ng-template pTemplate="footer">
+        <button pButton label="Annuler" class="p-button-text" (click)="assignDialogVisible = false"></button>
+        <button pButton label="Assigner" icon="pi pi-check" [loading]="submitting" (click)="submitAssign()"></button>
+    </ng-template>
+</p-dialog>
+
+<p-dialog header="Terminer l'intervention" [(visible)]="completeDialogVisible" [modal]="true" [style]="{width: '32rem'}">
+    <form [formGroup]="completeForm" class="p-fluid mt-2">
+        <label class="block mb-1 font-medium">Compte rendu d'intervention *</label>
+        <textarea pInputTextarea formControlName="completionReport" rows="4"
+                  placeholder="Décrire les actions réalisées et l'état de l'équipement..."></textarea>
+    </form>
+    <ng-template pTemplate="footer">
+        <button pButton label="Annuler" class="p-button-text" (click)="completeDialogVisible = false"></button>
+        <button pButton label="Terminer" icon="pi pi-check" [loading]="submitting" (click)="submitComplete()"></button>
+    </ng-template>
+</p-dialog>

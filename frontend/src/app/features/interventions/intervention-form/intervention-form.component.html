@@ -1,0 +1,48 @@
+<div class="card">
+    <div class="flex justify-content-between align-items-center mb-4">
+        <h2 class="m-0">Planifier une intervention</h2>
+        <button pButton label="Retour" icon="pi pi-arrow-left" class="p-button-text" routerLink="/interventions"></button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="grid formgrid p-fluid">
+        <div class="field col-12 md:col-6">
+            <label class="font-medium">Équipement *</label>
+            <p-dropdown formControlName="equipmentId" [options]="equipments"
+                        optionLabel="name" optionValue="id" [filter]="true"
+                        placeholder="Sélectionner un équipement"></p-dropdown>
+        </div>
+
+        <div class="field col-12 md:col-6">
+            <label class="font-medium">Priorité *</label>
+            <p-dropdown formControlName="priority" [options]="priorityOptions"
+                        optionLabel="label" optionValue="value"></p-dropdown>
+        </div>
+
+        <div class="field col-12">
+            <label class="font-medium">Titre *</label>
+            <input pInputText formControlName="title" placeholder="Ex: Inspection vibration moteur M-01"/>
+        </div>
+
+        <div class="field col-12 md:col-6">
+            <label class="font-medium">Technicien (optionnel)</label>
+            <p-dropdown formControlName="assignedTechnicianId" [options]="technicians"
+                        optionLabel="fullName" optionValue="id" [showClear]="true"
+                        placeholder="Assigner plus tard"></p-dropdown>
+        </div>
+
+        <div class="field col-12 md:col-6">
+            <label class="font-medium">Date planifiée</label>
+            <p-calendar formControlName="scheduledAt" [showTime]="true" dateFormat="dd/mm/yy"></p-calendar>
+        </div>
+
+        <div class="field col-12">
+            <label class="font-medium">Description</label>
+            <textarea pInputTextarea formControlName="description" rows="4"></textarea>
+        </div>
+
+        <div class="col-12 flex justify-content-end gap-2 mt-2">
+            <button pButton type="button" label="Annuler" class="p-button-text" routerLink="/interventions"></button>
+            <button pButton type="submit" label="Créer l'intervention" icon="pi pi-check" [loading]="submitting"></button>
+        </div>
+    </form>
+</div>
