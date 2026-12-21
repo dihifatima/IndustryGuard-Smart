@@ -83,23 +83,19 @@ public class SecurityConfig {
                         .pathMatchers("/api/anomalies/**")
                         .hasAnyRole(ADMIN, MANAGER)
 
-                        // Alertes : consultation pour tous, acquitter/escalader/clôturer ADMIN + MANAGER
+                        // Alertes : consultation pour tous, acquitter/escalader/clôturer MANAGER
                         .pathMatchers(HttpMethod.GET, "/api/alerts/**")
                         .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
                         .pathMatchers("/api/alerts/**")
-                        .hasAnyRole(ADMIN, MANAGER)
+                        .hasRole(MANAGER)
 
-                        // Interventions : planifier/assigner/annuler ADMIN + MANAGER, exécuter/terminer ADMIN + MANAGER + TECHNICIAN
+                        // Interventions : planifier MANAGER, exécuter/terminer MANAGER + TECHNICIAN
                         .pathMatchers(HttpMethod.GET, "/api/interventions/**")
                         .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
                         .pathMatchers(HttpMethod.POST, "/api/interventions/**")
-                        .hasAnyRole(ADMIN, MANAGER)
-                        .pathMatchers(HttpMethod.PUT, "/api/interventions/**")
-                        .hasAnyRole(ADMIN, MANAGER)
-                        .pathMatchers(HttpMethod.PATCH, "/api/interventions/*/cancel")
-                        .hasAnyRole(ADMIN, MANAGER)
+                        .hasRole(MANAGER)
                         .pathMatchers("/api/interventions/**")
-                        .hasAnyRole(ADMIN, MANAGER, TECHNICIAN)
+                        .hasAnyRole(MANAGER, TECHNICIAN)
 
                         // Service IA : lecture pour tous, prédiction/comparaison ADMIN + MANAGER
                         .pathMatchers(HttpMethod.GET, "/ai/**")

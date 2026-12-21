@@ -53,13 +53,6 @@ spring:
               predicates:
                 - Path=/api/telemetry/**
 
-            - id: anomaly-openapi
-              uri: ${app.services.anomaly-url}
-              predicates:
-                - Path=/anomaly-service/v3/api-docs
-              filters:
-                - RewritePath=/anomaly-service/(?<segment>.*), /$\{segment}
-
             - id: anomaly-service-route
               uri: ${app.services.anomaly-url}
               predicates:
@@ -83,8 +76,6 @@ springdoc:
     urls:
       - name: equipment-service
         url: /equipment-service/v3/api-docs
-      - name: anomaly-service
-        url: /anomaly-service/v3/api-docs
 
 management:
   endpoints:

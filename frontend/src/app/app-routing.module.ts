@@ -26,21 +26,6 @@ const routes: Routes = [
                     .then(m => m.EQUIPMENT_ROUTES)
             },
             {
-                path: 'anomalies',
-                loadChildren: () => import('./features/anomalies/anomalies.routes')
-                    .then(m => m.ANOMALY_ROUTES)
-            },
-            {
-                path: 'alerts',
-                loadChildren: () => import('./features/alerts/alerts.routes')
-                    .then(m => m.ALERT_ROUTES)
-            },
-            {
-                path: 'interventions',
-                loadChildren: () => import('./features/interventions/interventions.routes')
-                    .then(m => m.INTERVENTION_ROUTES)
-            },
-            {
                 path: 'users',
                 loadChildren: () => import('./features/users/users.routes')
                     .then(m => m.USER_ROUTES)

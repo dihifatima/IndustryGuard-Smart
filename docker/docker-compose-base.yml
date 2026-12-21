@@ -52,30 +52,23 @@ services:
   #       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
   #       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
 
-  anomaly-service:
-    <<: *spring-service
-    build: ../microservices/anomaly-service
-    container_name: anomaly-service
-    environment:
-      SERVER_PORT: 8080
-      SPRING_PROFILES_ACTIVE: docker
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/anomaly_db
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      APP_KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
-      TELEMETRY_SERVICE_URL: http://telemetry-service:8080
-      AI_INFERENCE_URL: http://ai-inference:8000
-    depends_on:
-      postgres:
-        condition: service_healthy
-      keycloak:
-        condition: service_started
-    healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 40s
+  #   anomaly-service:
+  #     <<: *spring-service
+  #     build: ../microservices/anomaly-service
+  #     environment:
+  #       SPRING_PROFILES_ACTIVE: docker
+  #       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/anomaly_db
+  #       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+  #       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+  #       TELEMETRY_SERVICE_URL: http://telemetry-service:8080
+  #       AI_INFERENCE_URL: http://ai-inference:8000
+  #     depends_on:
+  #       postgres:
+  #         condition: service_healthy
+  #       keycloak:
+  #         condition: service_started
+  #       ai-inference:
+  #         condition: service_started
 
   #   ai-inference:
   #     build: ../ai-inference-service
@@ -107,8 +100,8 @@ services:
         condition: service_started
       # telemetry-service:
       #   condition: service_started
-      anomaly-service:
-        condition: service_started
+      # anomaly-service:
+      #   condition: service_started
 
   frontend:
     build: ../frontend

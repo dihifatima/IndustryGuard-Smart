@@ -23,7 +23,7 @@
         <!-- Décommente chaque module quand son dossier existe, sinon Maven échoue -->
         <!-- <module>microservices/equipment-service</module> -->
         <!-- <module>microservices/telemetry-service</module> -->
-        <module>microservices/anomaly-service</module>
+        <!-- <module>microservices/anomaly-service</module> -->
         <module>spring-cloud/gateway-service</module>
     </modules>
 </project>
