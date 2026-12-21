@@ -1,0 +1,34 @@
+<div class="card">
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <h5 class="m-0">Techniciens</h5>
+        <button pButton pRipple type="button" icon="pi pi-refresh" label="Actualiser" class="p-button-outlined"
+                [loading]="loading" (click)="load()"></button>
+    </div>
+
+    <p-table #dt [value]="technicians" [loading]="loading" [paginator]="technicians.length > 10" [rows]="10"
+             [globalFilterFields]="['fullName']" dataKey="id" responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="caption">
+            <span class="p-input-icon-left">
+                <i class="pi pi-search"></i>
+                <input pInputText type="text" placeholder="Rechercher un technicien"
+                       (input)="dt.filterGlobal($any($event.target).value, 'contains')" />
+            </span>
+        </ng-template>
+        <ng-template pTemplate="header">
+            <tr>
+                <th pSortableColumn="fullName">Technicien <p-sortIcon field="fullName"></p-sortIcon></th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-t>
+            <tr>
+                <td><i class="pi pi-user mr-2 text-600"></i>{{ t.fullName }}</td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr><td class="text-center text-600 py-4">Aucun technicien actif.</td></tr>
+        </ng-template>
+        <ng-template pTemplate="summary">
+            {{ technicians.length }} technicien(s) actif(s)
+        </ng-template>
+    </p-table>
+</div>

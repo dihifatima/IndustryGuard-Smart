@@ -1,0 +1,136 @@
+app:
+  jwk-set-uri: ${APP_KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/certs}
+  services:
+    equipment-url: ${EQUIPMENT_SERVICE_URL:http://localhost:9001}
+    user-url: ${USER_SERVICE_URL:http://localhost:8083}
+    telemetry-url: ${TELEMETRY_SERVICE_URL:http://localhost:9002}
+    anomaly-url: ${ANOMALY_SERVICE_URL:http://localhost:9003}
+    ai-url: ${AI_INFERENCE_URL:http://localhost:8000}
+
+server:
+  port: 9000
+  netty:
+    connection-timeout: 2s
+    idle-timeout: 15s
+  shutdown: graceful
+
+spring:
+  application:
+    name: gateway-service
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "http://localhost:4200"
+                allowedMethods: "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+                allowedHeaders: "*"
+          routes:
+            - id: equipment-openapi
+              uri: ${app.services.equipment-url}
+              predicates:
+                - Path=/equipment-service/v3/api-docs
+              filters:
+                - RewritePath=/equipment-service/(?<segment>.*), /$\{segment}
+
+            - id: equipment-service-route
+              uri: ${app.services.equipment-url}
+              predicates:
+                - Path=/api/equipment/**, /api/sensors/**
+
+            - id: user-service-route
+              uri: ${app.services.user-url}
+              predicates:
+                - Path=/api/users/**
+
+            - id: telemetry-service-route
+              uri: ${app.services.telemetry-url}
+              predicates:
+                - Path=/api/telemetry/**
+
+            - id: anomaly-openapi
+              uri: ${app.services.anomaly-url}
+              predicates:
+                - Path=/anomaly-service/v3/api-docs
+              filters:
+                - RewritePath=/anomaly-service/(?<segment>.*), /$\{segment}
+
+            - id: anomaly-service-route
+              uri: ${app.services.anomaly-url}
+              predicates:
+                - Path=/api/anomalies/**, /api/alerts/**, /api/interventions/**
+
+            - id: ai-inference-route
+              uri: ${app.services.ai-url}
+              predicates:
+                - Path=/ai/**
+
+  # Sécurité : validation des JWT émis par Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/industryguard-realm}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/certs}
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: equipment-service
+        url: /equipment-service/v3/api-docs
+      - name: anomaly-service
+        url: /anomaly-service/v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,metrics,prometheus"
+  endpoint:
+    health:
+      show-details: always
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        "[http.server.requests]": 10ms, 50ms, 100ms, 500ms, 1s
+
+logging:
+  level:
+    root: INFO
+    com.example.springcloud.gateway: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{trace_id:-N/A}] [%X{span_id:-N/A}] %-5level %logger{36} - %msg%n"
+---
+# Profil docker : seuls les noms d'hôtes changent (noms des services du docker-compose)
+spring:
+  config:
+    activate:
+      on-profile: docker
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/industryguard-realm
+          jwk-set-uri: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
+
+app:
+  jwk-set-uri: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
+  services:
+    equipment-url: http://equipment-service:8080
+    user-url: http://user-service:8080
+    telemetry-url: http://telemetry-service:8080
+    anomaly-url: http://anomaly-service:8080
+    ai-url: http://ai-inference:8000

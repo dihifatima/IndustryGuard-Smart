@@ -1,0 +1,45 @@
+server:
+  port: ${SERVER_PORT:8082}          # 8082 en local ; 8080 dans Docker (défini dans le compose)
+  shutdown: graceful
+
+spring:
+  application:
+    name: equipment-service
+  # Valeurs par défaut pour le développement local (PostgreSQL du docker-compose-infra.yml).
+  # Dans Docker, SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD (compose) les remplacent automatiquement.
+  datasource:
+    url: jdbc:postgresql://localhost:5432/equipment_db
+    username: igs
+    password: igs_pwd
+  jpa:
+    hibernate:
+      ddl-auto: validate             # le schéma est géré par Flyway ; Hibernate ne fait que vérifier
+    open-in-view: false
+    show-sql: ${SHOW_SQL:false}      # SHOW_SQL=true pour déboguer
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  default-produces-media-type: application/json

@@ -1,0 +1,126 @@
+x-spring-service: &spring-service
+  mem_limit: 512m
+  restart: unless-stopped
+  networks:
+    - shared-network
+  depends_on:
+    postgres:
+      condition: service_healthy
+    keycloak:
+      condition: service_started
+
+services:
+  equipment-service:
+    <<: *spring-service
+    build: ../microservices/equipment-service
+    container_name: equipment-service
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/equipment_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  user-service:
+    <<: *spring-service
+    build: ../microservices/user-service
+    depends_on:
+      keycloak:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8080
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KEYCLOAK_REALM: industryguard-realm
+      KEYCLOAK_ADMIN_CLIENT_ID: user-service-admin
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?KEYCLOAK_ADMIN_CLIENT_SECRET manquant dans .env}
+      APP_KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
+
+  #   telemetry-service:
+  #     <<: *spring-service
+  #     build: ../microservices/telemetry-service
+  #     environment:
+  #       SPRING_PROFILES_ACTIVE: docker
+  #       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/telemetry_db
+  #       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+  #       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+
+  anomaly-service:
+    <<: *spring-service
+    build: ../microservices/anomaly-service
+    container_name: anomaly-service
+    environment:
+      SERVER_PORT: 8080
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/anomaly_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/industryguard-realm/protocol/openid-connect/certs
+      TELEMETRY_SERVICE_URL: http://telemetry-service:8080
+      AI_INFERENCE_URL: http://ai-inference:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  #   ai-inference:
+  #     build: ../ai-inference-service
+  #     container_name: ai-inference
+  #     mem_limit: 2g
+  #     restart: unless-stopped
+  #     environment:
+  #       MODELS_DIR: /models
+  #     volumes:
+  #       - ../ai-inference-service/models:/models:ro
+  #     ports:
+  #       - "8000:8000"
+  #     networks:
+  #       - shared-network
+
+  gateway-service:
+    <<: *spring-service
+    build: ../spring-cloud/gateway-service
+    ports:
+      - "9000:9000"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      keycloak:
+        condition: service_started
+      equipment-service:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      # telemetry-service:
+      #   condition: service_started
+      anomaly-service:
+        condition: service_started
+
+  frontend:
+    build: ../frontend
+    container_name: frontend
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway-service
+    networks:
+      - shared-network
+
+networks:
+  shared-network:
+    driver: bridge

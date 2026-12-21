@@ -1,0 +1,40 @@
+apiVersion: 1
+
+datasources:
+  # A : métriques techniques. L'uid est celui attendu par le dashboard "Spring Boot 3.x Statistics".
+  - name: Prometheus
+    uid: befemf9rt4ydcc
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+
+  # B : données métier (prédictions, alertes, interventions).
+  - name: IndustryGuard - Anomaly DB
+    uid: igs-anomaly-db
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: $POSTGRES_USER
+    jsonData:
+      database: anomaly_db
+      sslmode: disable
+      postgresVersion: 1700
+    secureJsonData:
+      password: $POSTGRES_PASSWORD
+    editable: false
+
+  - name: IndustryGuard - Equipment DB
+    uid: igs-equipment-db
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: $POSTGRES_USER
+    jsonData:
+      database: equipment_db
+      sslmode: disable
+      postgresVersion: 1700
+    secureJsonData:
+      password: $POSTGRES_PASSWORD
+    editable: false

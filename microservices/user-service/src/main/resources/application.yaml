@@ -1,0 +1,38 @@
+server:
+  port: ${SERVER_PORT:8083}          # 8083 en local ; 8080 dans Docker
+  shutdown: graceful
+
+spring:
+  application:
+    name: user-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${APP_KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/certs}
+      client:
+        registration:
+          keycloak-admin:
+            provider: keycloak
+            client-id: ${app.keycloak.client-id}
+            client-secret: ${app.keycloak.client-secret}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${app.keycloak.base-url}/realms/${app.keycloak.realm}/protocol/openid-connect/token
+
+app:
+  keycloak:
+    base-url: ${KEYCLOAK_BASE_URL:http://localhost:8081}
+    realm: ${KEYCLOAK_REALM:industryguard-realm}
+    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:user-service-admin}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
