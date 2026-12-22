@@ -31,6 +31,7 @@ spring:
                 allowedMethods: "GET,POST,PUT,PATCH,DELETE,OPTIONS"
                 allowedHeaders: "*"
           routes:
+            # ---------- equipment ----------
             - id: equipment-openapi
               uri: ${app.services.equipment-url}
               predicates:
@@ -43,21 +44,46 @@ spring:
               predicates:
                 - Path=/api/equipment/**, /api/sensors/**
 
+            # ---------- user ----------
+            - id: user-openapi
+              uri: ${app.services.user-url}
+              predicates:
+                - Path=/user-service/v3/api-docs
+              filters:
+                - RewritePath=/user-service/(?<segment>.*), /$\{segment}
+
             - id: user-service-route
               uri: ${app.services.user-url}
               predicates:
                 - Path=/api/users/**
+
+            # ---------- telemetry ----------
+            - id: telemetry-openapi
+              uri: ${app.services.telemetry-url}
+              predicates:
+                - Path=/telemetry-service/v3/api-docs
+              filters:
+                - RewritePath=/telemetry-service/(?<segment>.*), /$\{segment}
 
             - id: telemetry-service-route
               uri: ${app.services.telemetry-url}
               predicates:
                 - Path=/api/telemetry/**
 
+            # ---------- anomaly ----------
+            - id: anomaly-openapi
+              uri: ${app.services.anomaly-url}
+              predicates:
+                - Path=/anomaly-service/v3/api-docs
+              filters:
+                - RewritePath=/anomaly-service/(?<segment>.*), /$\{segment}
+
             - id: anomaly-service-route
               uri: ${app.services.anomaly-url}
               predicates:
                 - Path=/api/anomalies/**, /api/alerts/**, /api/interventions/**
 
+            # ---------- IA ----------
             - id: ai-inference-route
               uri: ${app.services.ai-url}
               predicates:
@@ -76,6 +102,12 @@ springdoc:
     urls:
       - name: equipment-service
         url: /equipment-service/v3/api-docs
+      - name: anomaly-service
+        url: /anomaly-service/v3/api-docs
+      - name: telemetry-service
+        url: /telemetry-service/v3/api-docs
+      - name: user-service
+        url: /user-service/v3/api-docs
 
 management:
   endpoints:
