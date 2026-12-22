@@ -1,0 +1,45 @@
+<div class="card">
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <h5 class="m-0">Analyse IA des signaux</h5>
+        <div class="flex flex-wrap gap-2">
+            <button pButton pRipple type="button" class="p-button-outlined" label="Exemple 1" (click)="loadExample(0)"></button>
+            <button pButton pRipple type="button" class="p-button-outlined" label="Exemple 2" (click)="loadExample(1)"></button>
+            <button pButton pRipple type="button" class="p-button-outlined" icon="pi pi-upload"
+                    label="Importer (.csv, .txt)" (click)="file.click()"></button>
+            <input #file type="file" accept=".csv,.txt" hidden (change)="onFile($event)">
+        </div>
+    </div>
+
+    <div class="p-fluid">
+        <textarea pInputTextarea rows="4" placeholder="Collez 500 valeurs séparées par des virgules ou des espaces"
+                  [ngModel]="text" (ngModelChange)="onText($event)"></textarea>
+    </div>
+    <small [class.p-error]="values.length > 0 && !valid">{{ values.length }} / {{ length }} valeurs numériques</small>
+
+    <p-chart *ngIf="chart" type="line" [data]="chart" [options]="chartOptions" height="220px"></p-chart>
+
+    <div class="flex flex-wrap gap-2 mt-3" *appHasRole="writeRoles">
+        <p-dropdown [(ngModel)]="model" [options]="modelOptions" optionLabel="label" optionValue="value"></p-dropdown>
+        <button pButton pRipple type="button" icon="pi pi-bolt" label="Prédire"
+                [disabled]="!valid || loading" [loading]="loading" (click)="run([model])"></button>
+        <button pButton pRipple type="button" class="p-button-outlined" icon="pi pi-clone" label="Comparer les deux"
+                [disabled]="!valid || loading" (click)="run(['cnn1d', 'tcn'])"></button>
+    </div>
+</div>
+
+<div class="card" *ngIf="results.length">
+    <h5>Résultats</h5>
+    <p-table [value]="results" responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+            <tr><th>Modèle</th><th>Classe prédite</th><th>Score</th><th>Latence</th></tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-r>
+            <tr>
+                <td>{{ r.model === 'tcn' ? 'TCN' : 'CNN 1D' }}</td>
+                <td><p-tag [value]="r.label" [severity]="r.classe === 1 ? 'warning' : 'info'"></p-tag></td>
+                <td>{{ r.score | percent:'1.1-2' }}</td>
+                <td>{{ r.latence_ms }} ms</td>
+            </tr>
+        </ng-template>
+    </p-table>
+</div>

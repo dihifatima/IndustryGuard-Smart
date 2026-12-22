@@ -23,6 +23,7 @@ export class AppMenuComponent {
         {label: 'Équipements', icon: 'pi pi-cog', routerLink: ['/equipments'], roles: READ_ROLES},
         {label: 'Télémétrie', icon: 'pi pi-wave-pulse', routerLink: ['/telemetry'], roles: READ_ROLES},
         {label: 'Anomalies', icon: 'pi pi-search', routerLink: ['/anomalies'], roles: READ_ROLES},
+        {label: 'Analyse IA', icon: 'pi pi-bolt', routerLink: ['/ai'], roles: READ_ROLES},
         {label: 'Alertes', icon: 'pi pi-bell', routerLink: ['/alerts'], roles: READ_ROLES},
         {label: 'Interventions', icon: 'pi pi-wrench', routerLink: ['/interventions'], roles: READ_ROLES},
         {label: 'Techniciens', icon: 'pi pi-users', routerLink: ['/users/technicians'], roles: TECHNICIAN_LIST_ROLES},

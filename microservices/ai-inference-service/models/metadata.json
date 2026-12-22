@@ -1,0 +1,22 @@
+{
+  "dataset": "FordA",
+  "length": 500,
+  "classes": [
+    "classe -1",
+    "classe +1"
+  ],
+  "models": {
+    "cnn1d": {
+      "file": "forda_cnn1d.keras",
+      "seed": 44,
+      "val_f1": 0.950009244707405,
+      "test_f1_macro": 0.954507753211454
+    },
+    "tcn": {
+      "file": "forda_tcn.keras",
+      "seed": 44,
+      "val_f1": 0.9471847819381901,
+      "test_f1_macro": 0.954490186659189
+    }
+  }
+}
