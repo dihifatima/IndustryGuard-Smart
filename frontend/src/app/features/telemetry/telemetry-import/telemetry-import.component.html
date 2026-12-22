@@ -1,0 +1,84 @@
+<div class="card">
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <h5 class="m-0">Import CSV</h5>
+        <button pButton pRipple type="button" class="p-button-outlined" icon="pi pi-chart-line"
+                label="Historique" routerLink="/telemetry/history"></button>
+    </div>
+
+    <div class="p-fluid formgrid grid">
+        <div class="field col-12 md:col-5">
+            <label>Équipement *</label>
+            <p-dropdown [(ngModel)]="equipmentId" [options]="equipments" optionLabel="label" optionValue="id"
+                        [filter]="true" filterBy="label" placeholder="Sélectionner un équipement"></p-dropdown>
+        </div>
+        <div class="field col-12 md:col-5">
+            <label for="csv">Fichier CSV *</label>
+            <input #fileInput id="csv" type="file" accept=".csv" class="p-inputtext" (change)="onFileSelected($event)">
+            <small class="p-error" *ngIf="fileError">{{ fileError }}</small>
+        </div>
+        <div class="field col-12 md:col-2 flex align-items-end">
+            <button pButton pRipple type="button" icon="pi pi-upload" label="Importer" [loading]="uploading"
+                    [disabled]="!file || !equipmentId" (click)="upload()"></button>
+        </div>
+    </div>
+    <small class="text-600">
+        Une colonne d'horodatage est obligatoire (timestamp, time, date ou datetime ; UTC si aucun fuseau).
+        Une colonne portant le code d'un capteur est rattachée à ce capteur.
+    </small>
+</div>
+
+<div class="card">
+    <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h5 class="m-0">Lots importés</h5>
+        <div class="flex flex-wrap gap-2">
+            <p-dropdown [(ngModel)]="filterEquipmentId" [options]="equipments" optionLabel="label" optionValue="id"
+                        [showClear]="true" placeholder="Équipement" (onChange)="applyFilters()"></p-dropdown>
+            <p-dropdown [(ngModel)]="status" [options]="statusOptions" optionLabel="label" optionValue="value"
+                        [showClear]="true" placeholder="Statut" (onChange)="applyFilters()"></p-dropdown>
+            <button pButton pRipple type="button" class="p-button-text" icon="pi pi-refresh" (click)="reload()"></button>
+        </div>
+    </div>
+
+    <p-table [value]="batches" [lazy]="true" (onLazyLoad)="onLazyLoad($event)" [loading]="loading"
+             [paginator]="true" [rows]="rows" [first]="first" [totalRecords]="total"
+             [rowsPerPageOptions]="[10, 20, 50]" responsiveLayout="scroll" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+            <tr>
+                <th>Date</th>
+                <th>Fichier</th>
+                <th>Équipement</th>
+                <th>Importé par</th>
+                <th>Statut</th>
+                <th>Lignes acceptées</th>
+                <th>Lignes rejetées</th>
+                <th></th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-batch>
+            <tr>
+                <td>{{ batch.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="font-medium">{{ batch.fileName }}</td>
+                <td>{{ equipmentLabel(batch.equipmentId) }}</td>
+                <td>{{ batch.importedByName || '—' }}</td>
+                <td>
+                    <p-tag [value]="statusLabel(batch.status)" [severity]="statusSeverity(batch.status)"></p-tag>
+                    <i class="pi pi-info-circle ml-2" *ngIf="batch.errorMessage" [pTooltip]="batch.errorMessage"></i>
+                </td>
+                <td>{{ batch.rowCount | number }}</td>
+                <td>{{ batch.rejectedRows | number }}</td>
+                <td class="text-right white-space-nowrap">
+                    <button pButton pRipple type="button" icon="pi pi-eye" class="p-button-rounded p-button-text"
+                            pTooltip="Voir les mesures" routerLink="/telemetry/history"
+                            [queryParams]="{batchId: batch.id, equipmentId: batch.equipmentId}"></button>
+                    <button *appHasRole="deleteRoles" pButton pRipple type="button" icon="pi pi-trash"
+                            class="p-button-rounded p-button-text p-button-danger"
+                            [disabled]="batch.status === 'IN_PROGRESS' || batch.status === 'DELETING'"
+                            (click)="confirmDelete(batch)"></button>
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr><td colspan="8" class="text-center text-600 py-4">Aucun lot importé.</td></tr>
+        </ng-template>
+    </p-table>
+</div>

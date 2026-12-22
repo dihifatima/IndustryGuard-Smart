@@ -1,7 +1,8 @@
 services:
   postgres:
-    image: postgres:17.4
+    image: timescale/timescaledb:latest-pg17
     container_name: postgres
+    command: postgres -c shared_preload_libraries=timescaledb
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant dans .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
@@ -33,6 +34,8 @@ services:
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_HEALTH_ENABLED: "true"
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?KEYCLOAK_ADMIN_CLIENT_SECRET manquant dans .env}
+      TELEMETRY_INGESTOR_SECRET: ${TELEMETRY_INGESTOR_SECRET:?TELEMETRY_INGESTOR_SECRET manquant dans .env}
+      ANOMALY_SERVICE_SECRET: ${ANOMALY_SERVICE_SECRET:?ANOMALY_SERVICE_SECRET manquant dans .env}
     ports:
       - "8081:8080"
     volumes:
