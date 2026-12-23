@@ -34,8 +34,8 @@ def models():
 @app.post("/ai/predict", response_model=PredictResponse)
 def predict(req: PredictRequest):
     try:
-        return registry.predict(req.model, req.sequence)
+        return registry.predict(req.dataset, req.model, req.sequence)
     except KeyError:
-        raise HTTPException(404, f"Modèle non chargé : {req.model}")
+        raise HTTPException(404, f"Modèle non chargé : {req.dataset}/{req.model}")
     except ValueError as e:
         raise HTTPException(422, str(e))

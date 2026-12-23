@@ -1,22 +1,83 @@
 {
-  "dataset": "FordA",
-  "length": 500,
-  "classes": [
-    "classe -1",
-    "classe +1"
-  ],
-  "models": {
-    "cnn1d": {
-      "file": "forda_cnn1d.keras",
-      "seed": 44,
-      "val_f1": 0.950009244707405,
-      "test_f1_macro": 0.954507753211454
+  "datasets": {
+    "forda": {
+      "length": 500,
+      "classes": [
+        "classe -1",
+        "classe +1"
+      ],
+      "models": {
+        "cnn1d": {
+          "file": "forda_cnn1d.keras",
+          "seed": 44,
+          "val_f1": 0.950009244707405,
+          "test_f1_macro": 0.954507753211454
+        },
+        "tcn": {
+          "file": "forda_tcn.keras",
+          "seed": 44,
+          "val_f1": 0.9471847819381901,
+          "test_f1_macro": 0.954490186659189
+        }
+      }
     },
-    "tcn": {
-      "file": "forda_tcn.keras",
-      "seed": 44,
-      "val_f1": 0.9471847819381901,
-      "test_f1_macro": 0.954490186659189
+    "cwru_p1": {
+      "length": 1024,
+      "classes": [
+        "Normal",
+        "IR_007",
+        "IR_014",
+        "IR_021",
+        "B_007",
+        "B_014",
+        "B_021",
+        "OR_007",
+        "OR_014",
+        "OR_021"
+      ],
+      "models": {
+        "cnn1d": {
+          "file": "cwru_p1_cnn1d.keras",
+          "seed": 43,
+          "val_f1": 1.0,
+          "test_f1_macro": 0.7345118597992617
+        },
+        "tcn": {
+          "file": "cwru_p1_tcn.keras",
+          "seed": 42,
+          "val_f1": 1.0,
+          "test_f1_macro": 0.7962249613779481
+        }
+      }
+    },
+    "cwru_p2": {
+      "length": 1024,
+      "classes": [
+        "Normal",
+        "IR_007",
+        "IR_014",
+        "IR_021",
+        "B_007",
+        "B_014",
+        "B_021",
+        "OR_007",
+        "OR_014",
+        "OR_021"
+      ],
+      "models": {
+        "cnn1d": {
+          "file": "cwru_p2_cnn1d.keras",
+          "seed": 42,
+          "val_f1": 0.9977172028510883,
+          "test_f1_macro": 0.9872387040858615
+        },
+        "tcn": {
+          "file": "cwru_p2_tcn.keras",
+          "seed": 42,
+          "val_f1": 0.9854379729231206,
+          "test_f1_macro": 0.8574699246526997
+        }
+      }
     }
   }
 }

@@ -2,8 +2,12 @@
     <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
         <h5 class="m-0">Analyse IA des signaux</h5>
         <div class="flex flex-wrap gap-2">
-            <button pButton pRipple type="button" class="p-button-outlined" label="Exemple 1" (click)="loadExample(0)"></button>
-            <button pButton pRipple type="button" class="p-button-outlined" label="Exemple 2" (click)="loadExample(1)"></button>
+            <p-dropdown [(ngModel)]="dataset" [options]="datasetOptions" optionLabel="label" optionValue="value"
+                        (onChange)="onText('')"></p-dropdown>
+            <button pButton pRipple type="button" class="p-button-outlined" label="Exemple 1"
+                    *ngIf="dataset === 'forda'" (click)="loadExample(0)"></button>
+            <button pButton pRipple type="button" class="p-button-outlined" label="Exemple 2"
+                    *ngIf="dataset === 'forda'" (click)="loadExample(1)"></button>
             <button pButton pRipple type="button" class="p-button-outlined" icon="pi pi-upload"
                     label="Importer (.csv, .txt)" (click)="file.click()"></button>
             <input #file type="file" accept=".csv,.txt" hidden (change)="onFile($event)">
@@ -11,7 +15,7 @@
     </div>
 
     <div class="p-fluid">
-        <textarea pInputTextarea rows="4" placeholder="Collez 500 valeurs séparées par des virgules ou des espaces"
+        <textarea pInputTextarea rows="4" placeholder="Collez les valeurs séparées par des virgules ou des espaces"
                   [ngModel]="text" (ngModelChange)="onText($event)"></textarea>
     </div>
     <small [class.p-error]="values.length > 0 && !valid">{{ values.length }} / {{ length }} valeurs numériques</small>
@@ -36,7 +40,7 @@
         <ng-template pTemplate="body" let-r>
             <tr>
                 <td>{{ r.model === 'tcn' ? 'TCN' : 'CNN 1D' }}</td>
-                <td><p-tag [value]="r.label" [severity]="r.classe === 1 ? 'warning' : 'info'"></p-tag></td>
+                <td><p-tag [value]="r.label" severity="info"></p-tag></td>
                 <td>{{ r.score | percent:'1.1-2' }}</td>
                 <td>{{ r.latence_ms }} ms</td>
             </tr>
