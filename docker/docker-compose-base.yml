@@ -1,5 +1,6 @@
 x-spring-service: &spring-service
   mem_limit: 512m
+  cpus: 1.0
   restart: unless-stopped
   networks:
     - shared-network

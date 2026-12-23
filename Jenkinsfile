@@ -4,7 +4,8 @@ def SERVICES = [
     'microservices/equipment-service',
     'microservices/user-service',
     'microservices/telemetry-service',
-    'microservices/anomaly-service'
+    'microservices/anomaly-service',
+    'microservices/ai-inference-service'   // Python
 ]
 def changed = []   // dossiers modifiés depuis le dernier build réussi
 
@@ -45,14 +46,27 @@ pipeline {
             steps {
                 withCredentials([file(credentialsId: 'industryguard-env', variable: 'ENV_FILE')]) {
                     script {
-                        // 3 builds à la fois, pour ne pas saturer la RAM
-                        for (lot in changed.collate(3)) {
+                        // 2 builds à la fois, pour ne pas saturer la RAM
+                        for (lot in changed.collate(2)) {
                             parallel lot.collectEntries { dir ->
                                 def name = dir.tokenize('/').last()
                                 [(name): {
                                     stage(name) {
                                         if (dir == 'frontend') {
                                             sh 'cd frontend && npm install --legacy-peer-deps && npm run build -- --configuration production'
+                                        } else if (name == 'ai-inference-service') {
+                                            // Python : image Docker, puis pytest dans un conteneur temporaire
+                                            withEnv(["SVC_DIR=${dir}"]) {
+                                                sh '''
+                                                    docker build -t industryguard-ai-ci "$SVC_DIR"
+                                                    cid=$(docker create --user root -e MODELS_DIR=/models industryguard-ai-ci \
+                                                        sh -c "pip install -q pytest httpx && python -m pytest -q tests")
+                                                    trap 'docker rm -f "$cid"' EXIT
+                                                    docker cp "$SVC_DIR/tests" "$cid:/app/tests"
+                                                    docker cp "$SVC_DIR/models/." "$cid:/models"
+                                                    docker start -a "$cid"
+                                                '''
+                                            }
                                         } else {
                                             def db = name.replace('-service', '_db')
                                             withEnv(["SVC_DIR=${dir}", "SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${db}"]) {
@@ -80,7 +94,7 @@ pipeline {
             when { expression { params.RUN_SONAR } }
             steps {
                 script {
-                    for (dir in changed.findAll { it != 'frontend' }) {
+                    for (dir in changed.findAll { it != 'frontend' && !it.endsWith('ai-inference-service') }) {
                         def name = dir.tokenize('/').last()
                         withSonarQubeEnv('sonarqube') {
                             sh "mvn -B -ntp -f ${dir}/pom.xml verify -DskipTests org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=industryguard-${name}"
