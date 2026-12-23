@@ -17,7 +17,6 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '10'))
         timeout(time: 45, unit: 'MINUTES')
     }
-    triggers { pollSCM('H/2 * * * *') }
     parameters {
         booleanParam(name: 'BUILD_ALL', defaultValue: false, description: 'Tout reconstruire')
         booleanParam(name: 'RUN_SONAR', defaultValue: false, description: 'Analyse SonarQube')
@@ -42,10 +41,21 @@ pipeline {
 
         stage('CI - Backend : build et tests') {
             steps {
-                script {
-                    for (dir in changed.findAll { it != 'frontend' }) {
-                        stage(dir.tokenize('/').last()) {
-                            sh "mvn -B -ntp -f ${dir}/pom.xml clean verify"
+                withCredentials([file(credentialsId: 'industryguard-env', variable: 'ENV_FILE')]) {
+                    script {
+                        for (dir in changed.findAll { it != 'frontend' }) {
+                            def name = dir.tokenize('/').last()
+                            def db = name.replace('-service', '_db')
+                            stage(name) {
+                                withEnv(["SVC_DIR=${dir}", "SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${db}"]) {
+                                    sh '''
+                                        set +x
+                                        export SPRING_DATASOURCE_USERNAME="$(grep '^POSTGRES_USER=' "$ENV_FILE" | cut -d= -f2- | tr -d '\\r"')"
+                                        export SPRING_DATASOURCE_PASSWORD="$(grep '^POSTGRES_PASSWORD=' "$ENV_FILE" | cut -d= -f2- | tr -d '\\r"')"
+                                        mvn -B -ntp -f "$SVC_DIR/pom.xml" clean verify
+                                    '''
+                                }
+                            }
                         }
                     }
                 }
