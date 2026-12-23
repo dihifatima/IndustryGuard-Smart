@@ -27,7 +27,9 @@ export class AppMenuComponent {
         {label: 'Alertes', icon: 'pi pi-bell', routerLink: ['/alerts'], roles: READ_ROLES},
         {label: 'Interventions', icon: 'pi pi-wrench', routerLink: ['/interventions'], roles: READ_ROLES},
         {label: 'Techniciens', icon: 'pi pi-users', routerLink: ['/users/technicians'], roles: TECHNICIAN_LIST_ROLES},
-        {label: 'Utilisateurs', icon: 'pi pi-user-edit', routerLink: ['/users'], roles: ADMIN_ROLES}
+        {label: 'Utilisateurs', icon: 'pi pi-user-edit', routerLink: ['/users'], roles: ADMIN_ROLES},
+        {label: 'Mon profil', icon: 'pi pi-user', routerLink: ['/profile'], roles: READ_ROLES},
+        {label: 'Aide', icon: 'pi pi-question-circle', routerLink: ['/help'], roles: READ_ROLES}
     ];
 
     model: any[];

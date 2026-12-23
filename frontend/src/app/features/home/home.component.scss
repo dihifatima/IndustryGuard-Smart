@@ -1,0 +1,66 @@
+:host { display: block; line-height: 1.6; background: var(--surface-card); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem; }
+h1, h2, h3 { color: var(--surface-900); }
+.entete { border-bottom: 1px solid var(--surface-border); }
+.entete .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; height: 4.5rem; }
+
+.photo {
+    position: relative; overflow: hidden; margin-top: 2rem; border-radius: 12px; height: clamp(14rem, 34vw, 24rem);
+    /* Image à remplacer par une copie locale dont vous avez les droits */
+    background: url('https://www.gmao.com/wp-content/uploads/maintenance-intelligente-pourquoi-liot-et-les-capteurs-changent-tout-530x296.png') center / cover, #1e1b4b;
+
+    &::before, &::after { content: ''; position: absolute; }
+    &::before { inset: 0; background: radial-gradient(#e0e7ff 1.5px, transparent 2px) 0 0 / 28px 28px; opacity: .35; animation: points 4s linear infinite; }
+    &::after { top: 0; bottom: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(129, 140, 248, .35), transparent); animation: scan 6s linear infinite; }
+
+    svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; z-index: 1; animation: signal 9s linear infinite; }
+    path { fill: none; stroke: #a5b4fc; stroke-width: 3; }
+
+    i {
+        position: absolute; z-index: 2; width: 14px; height: 14px; border-radius: 50%;
+        background: #a5b4fc; border: 2px solid #fff; animation: ping 2s ease-out infinite;
+    }
+    i:nth-of-type(1) { left: 22%; top: 32%; }
+    i:nth-of-type(2) { left: 54%; top: 58%; animation-delay: .6s; }
+    i:nth-of-type(3) { left: 79%; top: 28%; animation-delay: 1.2s; }
+}
+
+.hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 3rem; align-items: center; padding-top: 3rem; padding-bottom: 4rem; }
+h1 { font-size: clamp(2rem, 3.8vw, 2.9rem); line-height: 1.15; margin: 0 0 1rem; }
+.hero p { font-size: 1.1rem; margin-bottom: 1.75rem; }
+
+.apercu { min-width: 0; border: 1px solid var(--surface-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 24px 60px rgba(16, 24, 40, .14); }
+.filtres {
+    display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem;
+    button { font: inherit; cursor: pointer; background: none; color: var(--text-color); border: 1px solid var(--surface-border); border-radius: 6px; padding: .35rem .8rem; }
+    button[aria-pressed='true'] { background: var(--primary-color); border-color: var(--primary-color); color: var(--primary-color-text); }
+    button:focus-visible { outline: 3px solid var(--primary-200); outline-offset: 2px; }
+}
+table { width: 100%; border-collapse: collapse; }
+td { padding: .75rem .25rem; border-top: 1px solid var(--surface-border); }
+td:last-child { text-align: right; }
+.etat { font-size: .85rem; font-weight: 600; border-radius: 4px; padding: .15rem .5rem; }
+.Normal { background: #dcfce7; color: #166534; }
+.Alerte { background: #fee2e2; color: #991b1b; animation: alerte 1.6s ease-in-out infinite; }
+.Maintenance { background: #fef3c7; color: #92400e; }
+small { display: block; margin-top: .75rem; }
+
+.bande { background: var(--surface-ground); padding: 4rem 0; }
+h2 { font-size: 1.6rem; margin: 0 0 2rem; }
+.grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+.grille div { border-top: 3px solid var(--primary-color); padding-top: 1rem; }
+footer { border-top: 1px solid var(--surface-border); padding: 2rem 1rem; text-align: center; }
+
+@keyframes signal { to { transform: translateX(-50%); } }
+@keyframes scan { from { left: -30%; } to { left: 100%; } }
+@keyframes points { to { background-position: 28px 28px; } }
+@keyframes ping { from { box-shadow: 0 0 0 0 rgba(165, 180, 252, .9); } to { box-shadow: 0 0 0 24px rgba(165, 180, 252, 0); } }
+@keyframes alerte { 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, .25); } }
+
+@media (max-width: 850px) { .hero, .grille { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+    .photo::before, .photo::after, .photo svg, .photo i, .Alerte { animation: none; }
+}
+
+/* Le logo est conçu pour un fond clair */
+.entete img { display: block; }

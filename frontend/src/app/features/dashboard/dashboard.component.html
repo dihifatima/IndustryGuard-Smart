@@ -1,0 +1,85 @@
+<header class="banner">
+    <div>
+        <h2>Bonjour {{ prenom }}</h2>
+        <p>Voici l’état de vos installations le {{ aujourdhui | date:'dd/MM/yyyy' }}.</p>
+    </div>
+    <button type="button" class="p-button p-button-outlined" [disabled]="loading" (click)="charger()">
+        <i class="pi pi-refresh mr-2" [class.pi-spin]="loading"></i>Actualiser
+    </button>
+</header>
+
+<p class="warn" *ngIf="erreur" role="alert">Certaines données n’ont pas pu être chargées. Vérifiez les services puis actualisez.</p>
+
+<div class="kpis">
+    <a class="kpi indigo" routerLink="/equipments">
+        <i class="pi pi-cog"></i><strong>{{ parc }}</strong><span>Équipements</span>
+    </a>
+    <a class="kpi violet" routerLink="/anomalies">
+        <i class="pi pi-search"></i><strong>{{ stats?.totalAnomalies ?? '–' }}</strong><span>Anomalies, dont {{ stats?.pendingCount ?? '–' }} en attente</span>
+    </a>
+    <a class="kpi red" routerLink="/alerts">
+        <i class="pi pi-bell"></i><strong>{{ stats?.openAlertsCount ?? '–' }}</strong><span>Alertes ouvertes, {{ stats?.escalatedAlertsCount ?? '–' }} escaladées</span>
+    </a>
+    <a class="kpi amber" routerLink="/interventions">
+        <i class="pi pi-wrench"></i><strong>{{ stats?.inProgressInterventionsCount ?? '–' }}</strong><span>Interventions en cours, {{ stats?.plannedInterventionsCount ?? '–' }} planifiées</span>
+    </a>
+</div>
+
+<div class="grid">
+    <div class="col-12 lg:col-6">
+        <section class="panel">
+            <h3>État du parc</h3>
+            <div class="donut-row">
+                <div class="donut" [style.background]="anneau"><span><b>{{ disponibilite }} %</b>en marche</span></div>
+                <ul>
+                    <li *ngFor="let e of etats"><i [style.background]="e.couleur"></i>{{ e.label }}<b>{{ e.value }}</b></li>
+                </ul>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-12 lg:col-6">
+        <section class="panel">
+            <h3>Anomalies par sévérité</h3>
+            <div class="bar" *ngFor="let s of severites">
+                <span>{{ s.label }}</span>
+                <div><em [style.width.%]="largeur(s.value)" [style.background]="s.couleur"></em></div>
+                <b>{{ s.value }}</b>
+            </div>
+            <p *ngIf="!stats">Statistiques indisponibles.</p>
+        </section>
+    </div>
+
+    <div class="col-12" *ngIf="stats">
+        <section class="panel modeles">
+            <div><strong>{{ stats.modelAgreementRate * 100 | number:'1.0-1' }} %</strong>Accord CNN et TCN</div>
+            <div><strong>{{ stats.averageCombinedScore | number:'1.2-2' }}</strong>Score combiné moyen</div>
+            <div><strong>{{ stats.confirmedCount }}</strong>Anomalies confirmées</div>
+            <div><strong>{{ stats.falsePositiveCount }}</strong>Faux positifs</div>
+        </section>
+    </div>
+
+    <div class="col-12 lg:col-6">
+        <section class="panel">
+            <h3>Dernières alertes</h3>
+            <div class="row" *ngFor="let a of alertes">
+                <i class="dot" [ngClass]="a.severity"></i>
+                <div><b>{{ a.title }}</b><small>{{ a.equipmentName }}, {{ a.createdAt | date:'dd/MM HH:mm' }}</small></div>
+                <span>{{ alertLabel(a.status) }}</span>
+            </div>
+            <p *ngIf="!alertes.length && !loading">Aucune alerte à afficher.</p>
+        </section>
+    </div>
+
+    <div class="col-12 lg:col-6">
+        <section class="panel">
+            <h3>Dernières interventions</h3>
+            <div class="row" *ngFor="let i of interventions">
+                <i class="pi pi-wrench"></i>
+                <div><b>{{ i.title }}</b><small>{{ i.equipmentName }}, {{ i.assignedTechnicianName || 'non assignée' }}</small></div>
+                <span>{{ interventionLabel(i.status) }}</span>
+            </div>
+            <p *ngIf="!interventions.length && !loading">Aucune intervention à afficher.</p>
+        </section>
+    </div>
+</div>
