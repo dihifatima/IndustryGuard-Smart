@@ -28,6 +28,7 @@ public record AnomalyResponse(
         String qualifiedBy,
         Instant qualifiedAt,
         String description,
-        Instant createdAt
+        Instant createdAt,
+        boolean anomaly
 ) {
 }

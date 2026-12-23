@@ -21,6 +21,8 @@ export class AnomalyService {
     search(filter: AnomalyFilter): Observable<Page<Anomaly>> {
         let params = new HttpParams().set('page', filter.page).set('size', filter.size);
         if (filter.q?.trim()) params = params.set('q', filter.q.trim());
+        if (filter.anomaly != null) params = params.set('anomaly', filter.anomaly);
+        if (filter.sensorId) params = params.set('sensorId', filter.sensorId);
         if (filter.severity) params = params.set('severity', filter.severity);
         if (filter.qualification) params = params.set('qualification', filter.qualification);
         if (filter.equipmentId) params = params.set('equipmentId', filter.equipmentId);

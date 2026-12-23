@@ -1,13 +1,14 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {RouterModule} from '@angular/router';
+import {ActivatedRoute, Router, RouterModule} from '@angular/router';
+import {MenuItem} from 'primeng/api';
+import {TabMenuModule} from 'primeng/tabmenu';
 import {MessageService} from 'primeng/api';
 import {TableModule} from 'primeng/table';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {InputTextareaModule} from 'primeng/inputtextarea';
-import {InputNumberModule} from 'primeng/inputnumber';
 import {DropdownModule} from 'primeng/dropdown';
 import {TagModule} from 'primeng/tag';
 import {DialogModule} from 'primeng/dialog';
@@ -45,8 +46,8 @@ interface LazyEvent {
     standalone: true,
     imports: [
         CommonModule, ReactiveFormsModule, RouterModule, TableModule, ButtonModule,
-        InputTextModule, InputTextareaModule, InputNumberModule, DropdownModule,
-        TagModule, DialogModule, RippleModule, TooltipModule, HasRoleDirective
+        InputTextModule, InputTextareaModule, DropdownModule,
+        TagModule, DialogModule, RippleModule, TooltipModule, TabMenuModule, HasRoleDirective
     ],
     templateUrl: './anomaly-list.component.html',
     styleUrls: ['./anomaly-list.component.scss']
@@ -70,16 +71,23 @@ export class AnomalyListComponent implements OnInit, OnDestroy {
     sortOrder = -1;
 
     filters: FormGroup;
-    analyzeForm: FormGroup;
     qualifyForm: FormGroup;
 
-    analyzeDialogVisible = false;
     qualifyDialogVisible = false;
     submitting = false;
     selectedAnomaly: Anomaly | null = null;
 
     equipments: EquipmentSummary[] = [];
     sensors: Sensor[] = [];
+
+    anomalyFilter: boolean | null = null;
+    readonly tabs: MenuItem[] = [
+        {label: 'Tous', command: () => this.selectTab(null)},
+        {label: 'Anomalies', command: () => this.selectTab(true)},
+        {label: 'Normaux', command: () => this.selectTab(false)}
+    ];
+    activeTab = this.tabs[0];
+    loadError = false;
 
     private reload$ = new Subject<void>();
     private sub = new Subscription();
@@ -89,15 +97,12 @@ export class AnomalyListComponent implements OnInit, OnDestroy {
         private service: AnomalyService,
         private equipmentService: EquipmentService,
         private sensorService: SensorService,
-        private messages: MessageService
+        private messages: MessageService,
+        private route: ActivatedRoute,
+        private router: Router
     ) {
-        this.filters = fb.group({q: [''], severity: [null], qualification: [null]});
-        this.analyzeForm = fb.group({
-            equipmentId: [null, Validators.required],
-            sensorId: [null, Validators.required],
-            windowSize: [64, [Validators.required, Validators.min(8)]],
-            anomalyType: [''],
-            description: ['']
+        this.filters = fb.group({
+            q: [''], severity: [null], qualification: [null], equipmentId: [null], sensorId: [null]
         });
         this.qualifyForm = fb.group({
             qualification: ['CONFIRMED', Validators.required],
@@ -106,20 +111,40 @@ export class AnomalyListComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
+        const params = this.route.snapshot.queryParamMap;
+        const tab = params.get('anomaly');
+        if (tab === 'true' || tab === 'false') {
+            this.anomalyFilter = tab === 'true';
+            this.activeTab = this.tabs[this.anomalyFilter ? 1 : 2];
+        }
+        const equipmentId = params.get('equipmentId');
+        if (equipmentId) {
+            this.filters.patchValue({equipmentId}, {emitEvent: false});
+            this.loadSensors(equipmentId);
+        }
+        this.equipmentService.search({page: 0, size: 100, sort: 'name,asc'}).pipe(catchError(() => EMPTY))
+            .subscribe(p => (this.equipments = p.content));
+
         this.sub.add(
             this.reload$.pipe(
-                tap(() => (this.loading = true)),
+                tap(() => { this.loading = true; this.loadError = false; }),
                 switchMap(() => {
                     const f = this.filters.value;
                     return this.service.search({
                         q: f.q,
                         severity: f.severity,
                         qualification: f.qualification,
+                        equipmentId: f.equipmentId,
+                        sensorId: f.sensorId,
+                        anomaly: this.anomalyFilter,
                         page: Math.floor(this.first / this.rows),
                         size: this.rows,
                         sort: `${this.sortField},${this.sortOrder === 1 ? 'asc' : 'desc'}`
                     }).pipe(catchError(() => {
                         this.loading = false;
+                        this.loadError = true;
+                        this.items = [];
+                        this.total = 0;
                         return EMPTY;
                     }));
                 })
@@ -160,60 +185,32 @@ export class AnomalyListComponent implements OnInit, OnDestroy {
     }
 
     resetFilters(): void {
-        this.filters.reset({q: '', severity: null, qualification: null});
-    }
-
-    openAnalyzeDialog(): void {
-        this.analyzeForm.reset({equipmentId: null, sensorId: null, windowSize: 64, anomalyType: '', description: ''});
         this.sensors = [];
-        this.analyzeDialogVisible = true;
-        this.equipmentService.search({page: 0, size: 100}).pipe(catchError(() => EMPTY)).subscribe(p => {
-            this.equipments = p.content;
-        });
+        this.filters.reset({q: '', severity: null, qualification: null, equipmentId: null, sensorId: null});
     }
 
-    onEquipmentChange(equipmentId: string | null): void {
-        this.analyzeForm.patchValue({sensorId: null});
+    selectTab(value: boolean | null): void {
+        this.anomalyFilter = value;
+        this.activeTab = this.tabs[value === null ? 0 : value ? 1 : 2];
+        this.first = 0;
+        this.router.navigate([], {relativeTo: this.route, queryParams: {anomaly: value}, queryParamsHandling: 'merge'});
+        this.reload$.next();
+    }
+
+    onEquipmentFilter(equipmentId: string | null): void {
         this.sensors = [];
-        if (equipmentId) {
-            this.sensorService.list(equipmentId).pipe(catchError(() => EMPTY)).subscribe(list => {
-                this.sensors = list;
-            });
-        }
+        this.filters.patchValue({sensorId: null});
+        if (equipmentId) this.loadSensors(equipmentId);
     }
 
-    submitAnalyze(): void {
-        if (this.analyzeForm.invalid) {
-            this.analyzeForm.markAllAsTouched();
-            return;
-        }
-        const v = this.analyzeForm.value;
-        const equip = this.equipments.find(e => e.id === v.equipmentId);
-        const sensor = this.sensors.find(s => s.id === v.sensorId);
-
-        this.submitting = true;
-        this.service.analyze({
-            equipmentId: v.equipmentId,
-            equipmentCode: equip?.code,
-            equipmentName: equip?.name,
-            sensorId: v.sensorId,
-            sensorCode: sensor?.code,
-            windowSize: v.windowSize,
-            anomalyType: v.anomalyType || undefined,
-            description: v.description || undefined
-        }).subscribe({
-            next: () => {
-                this.submitting = false;
-                this.analyzeDialogVisible = false;
-                this.messages.add({severity: 'success', summary: 'Analyse terminée', detail: 'Anomalie enregistrée.'});
-                this.loadStats();
-                this.reload$.next();
-            },
-            error: () => {
-                this.submitting = false;
-            }
-        });
+    private loadSensors(equipmentId: string): void {
+        this.sensorService.list(equipmentId).pipe(catchError(() => EMPTY)).subscribe(list => (this.sensors = list));
     }
+
+    retry(): void {
+        this.reload$.next();
+    }
+
 
     openQualifyDialog(anomaly: Anomaly): void {
         this.selectedAnomaly = anomaly;

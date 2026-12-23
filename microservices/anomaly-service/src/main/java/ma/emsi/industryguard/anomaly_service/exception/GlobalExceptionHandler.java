@@ -1,5 +1,6 @@
 package ma.emsi.industryguard.anomaly_service.exception;
 
+import feign.FeignException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
@@ -20,6 +21,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidStateTransitionException.class)
     public ProblemDetail handleInvalidState(InvalidStateTransitionException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleBadInput(IllegalArgumentException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+    }
+
+    /** Erreur d'un autre service : 4xx transmise, sinon 503. */
+    @ExceptionHandler(FeignException.class)
+    public ProblemDetail handleRemote(FeignException ex) {
+        HttpStatus status = ex.status() >= 400 && ex.status() < 500
+                ? HttpStatus.valueOf(ex.status()) : HttpStatus.SERVICE_UNAVAILABLE;
+        return ProblemDetail.forStatusAndDetail(status, "Appel à un service interne en échec : " + ex.contentUTF8());
     }
 
     @ExceptionHandler(AccessDeniedException.class)

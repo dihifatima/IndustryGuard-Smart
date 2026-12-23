@@ -90,8 +90,9 @@ public class TelemetryController {
     }
 
     @GetMapping("/sequence")
-    @PreAuthorize("hasRole('ANOMALY_SERVICE')")
-    public SequenceResponse sequence(@RequestParam UUID sensorId, @RequestParam(defaultValue = "100") int window) {
-        return queryService.sequence(sensorId, window);
+    @PreAuthorize("hasAnyRole('ANOMALY_SERVICE','ADMIN','MAINTENANCE_MANAGER')")
+    public SequenceResponse sequence(@RequestParam UUID sensorId, @RequestParam(defaultValue = "500") int window,
+                                     @RequestParam(required = false) UUID batchId) {
+        return queryService.sequence(sensorId, window, batchId);
     }
 }

@@ -1,6 +1,7 @@
 package ma.emsi.industryguard.anomaly_service.dto;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 import java.util.UUID;
 
@@ -12,8 +13,11 @@ public record AnalyzeAnomalyRequest(
         @NotNull(message = "L'identifiant du capteur est requis")
         UUID sensorId,
         String sensorCode,
-        Integer windowSize,
-        String anomalyType,
-        String description
+        String description,
+        @Pattern(regexp = "forda|cwru_p1|cwru_p2", message = "dataset : forda, cwru_p1 ou cwru_p2")
+        String dataset,
+        @Pattern(regexp = "cnn1d|tcn", message = "model : cnn1d ou tcn")
+        String model,
+        UUID batchId
 ) {
 }

@@ -77,6 +77,9 @@ public class Anomaly {
     @Builder.Default
     private Boolean modelAgreement = true;
 
+    @Column(name = "is_anomaly", nullable = false)
+    private boolean anomaly;
+
     @Column(name = "window_size")
     private Integer windowSize;
 

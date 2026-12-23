@@ -108,6 +108,14 @@ export class EquipmentFormComponent implements OnInit {
             return;
         }
         const v = this.form.getRawValue();
+        const codes: string[] = v.sensors.map((s: any) => s.code.trim().toLowerCase());
+        const duplicate = codes.findIndex((c, i) => codes.indexOf(c) !== i);
+        if (!this.isEdit && duplicate >= 0) {
+            const control = this.sensors.at(duplicate).get('code')!;
+            control.setErrors({server: 'Ce code capteur est déjà utilisé ci-dessus'});
+            control.markAsTouched();
+            return;
+        }
         const request: EquipmentRequest = {
             code: v.code.trim(),
             name: v.name.trim(),
