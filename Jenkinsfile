@@ -1,0 +1,128 @@
+// CI/CD IndustryGuard (monorepo microservices)
+def SERVICES = [
+    'spring-cloud/gateway-service',
+    'microservices/equipment-service',
+    'microservices/user-service',
+    'microservices/telemetry-service',
+    'microservices/anomaly-service'
+]
+def changed = []   // dossiers modifiés depuis le dernier build réussi
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 45, unit: 'MINUTES')
+    }
+    triggers { pollSCM('H/2 * * * *') }
+    parameters {
+        booleanParam(name: 'BUILD_ALL', defaultValue: false, description: 'Tout reconstruire')
+        booleanParam(name: 'RUN_SONAR', defaultValue: false, description: 'Analyse SonarQube')
+    }
+    environment {
+        COMPOSE = 'docker compose -f docker/docker-compose-infra.yml -f docker/docker-compose-base.yml'
+    }
+
+    stages {
+        stage('Détection des changements') {
+            steps {
+                script {
+                    def base = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT
+                    changed = (SERVICES + ['frontend']).findAll { dir ->
+                        params.BUILD_ALL || !base ||
+                        sh(returnStatus: true, script: "git diff --quiet ${base} HEAD -- ${dir} Jenkinsfile docker") != 0
+                    }
+                    echo "A construire : ${changed ?: 'rien'}"
+                }
+            }
+        }
+
+        stage('CI - Backend : build et tests') {
+            steps {
+                script {
+                    for (dir in changed.findAll { it != 'frontend' }) {
+                        stage(dir.tokenize('/').last()) {
+                            sh "mvn -B -ntp -f ${dir}/pom.xml clean verify"
+                        }
+                    }
+                }
+            }
+            post {
+                always { junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml' }
+            }
+        }
+
+        stage('CI - Frontend : build') {
+            when { expression { changed.contains('frontend') } }
+            steps {
+                dir('frontend') {
+                    sh 'npm install --legacy-peer-deps'
+                    sh 'npm run build -- --configuration production'
+                }
+            }
+        }
+
+        stage('Qualité - SonarQube') {
+            when { expression { params.RUN_SONAR } }
+            steps {
+                script {
+                    for (dir in changed.findAll { it != 'frontend' }) {
+                        def name = dir.tokenize('/').last()
+                        withSonarQubeEnv('sonarqube') {
+                            sh "mvn -B -ntp -f ${dir}/pom.xml verify -DskipTests org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=industryguard-${name}"
+                        }
+                        timeout(time: 5, unit: 'MINUTES') {
+                            waitForQualityGate abortPipeline: true
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('CD - Images et déploiement') {
+            when {
+                allOf {
+                    branch 'main'
+                    expression { !changed.isEmpty() }
+                }
+            }
+            steps {
+                withCredentials([file(credentialsId: 'industryguard-env', variable: 'ENV_FILE')]) {
+                    sh 'cp "$ENV_FILE" docker/.env && chmod 600 docker/.env'
+                    script {
+                        def declared = sh(returnStdout: true, script: "${env.COMPOSE} config --services").trim().split('\n') as List
+                        // nom du dossier, ou sans le suffixe "-service" (ex. gateway)
+                        def targets = changed.collect { dir ->
+                            def name = dir.tokenize('/').last()
+                            def match = [name, name.replace('-service', '')].find { declared.contains(it) }
+                            if (!match) echo "ATTENTION : ${name} absent du docker-compose, non déployé"
+                            match
+                        }.findAll { it }
+
+                        if (targets) {
+                            def list = targets.join(' ')
+                            sh "${env.COMPOSE} build ${list}"
+                            sh "${env.COMPOSE} up -d --no-deps ${list}"
+                            sleep 45
+                            def running = sh(returnStdout: true, script: "${env.COMPOSE} ps --status running --services").trim().split('\n') as List
+                            def down = targets.findAll { !running.contains(it) }
+                            if (down) {
+                                sh "${env.COMPOSE} logs --tail=80 ${down.join(' ')}"
+                                error "Services arrêtés : ${down}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always  { sh 'rm -f docker/.env' }
+        success { echo 'Pipeline terminé avec succès' }
+        failure { echo 'Pipeline en échec : consulter Console Output' }
+    }
+}
