@@ -1,0 +1,138 @@
+<div class="card">
+    <h5 class="mb-4">{{ isEdit ? 'Modifier l\'équipement' : 'Nouvel équipement' }}</h5>
+
+    <form [formGroup]="form" (ngSubmit)="save()" class="p-fluid" *ngIf="!loading; else chargement">
+        <h6 class="mt-0">Informations générales</h6>
+        <div class="formgrid grid">
+            <div class="field col-12 md:col-3">
+                <label for="code">Code *</label>
+                <input id="code" pInputText formControlName="code" />
+                <small class="p-error" *ngIf="error('code') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-5">
+                <label for="name">Nom *</label>
+                <input id="name" pInputText formControlName="name" />
+                <small class="p-error" *ngIf="error('name') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-4">
+                <label for="type">Type</label>
+                <input id="type" pInputText formControlName="type" />
+                <small class="p-error" *ngIf="error('type') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-6">
+                <label for="serialNumber">Numéro de série</label>
+                <input id="serialNumber" pInputText formControlName="serialNumber" />
+                <small class="p-error" *ngIf="error('serialNumber') as msg">{{ msg }}</small>
+            </div>
+        </div>
+
+        <h6>Localisation</h6>
+        <div class="formgrid grid" formGroupName="location">
+            <div class="field col-12 md:col-3">
+                <label for="site">Site</label>
+                <input id="site" pInputText formControlName="site" />
+                <small class="p-error" *ngIf="error('location.site') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-3">
+                <label for="workshop">Atelier</label>
+                <input id="workshop" pInputText formControlName="workshop" />
+                <small class="p-error" *ngIf="error('location.workshop') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-3">
+                <label for="line">Ligne</label>
+                <input id="line" pInputText formControlName="line" />
+                <small class="p-error" *ngIf="error('location.line') as msg">{{ msg }}</small>
+            </div>
+            <div class="field col-12 md:col-3">
+                <label for="zone">Zone</label>
+                <input id="zone" pInputText formControlName="zone" />
+                <small class="p-error" *ngIf="error('location.zone') as msg">{{ msg }}</small>
+            </div>
+        </div>
+
+        <ng-container *ngIf="!isEdit">
+            <h6>État initial</h6>
+            <div class="formgrid grid" formGroupName="machineStatus">
+                <div class="field col-12 md:col-4">
+                    <label>État</label>
+                    <p-dropdown formControlName="state" [options]="stateOptions" optionLabel="label" optionValue="value"
+                                placeholder="Non défini" [showClear]="true"></p-dropdown>
+                </div>
+                <div class="field col-12 md:col-8">
+                    <label for="reason">Motif</label>
+                    <input id="reason" pInputText formControlName="reason" />
+                    <small class="p-error" *ngIf="error('machineStatus.reason') as msg">{{ msg }}</small>
+                </div>
+            </div>
+        </ng-container>
+
+        <div class="flex align-items-center justify-content-between">
+            <h6>Caractéristiques</h6>
+            <button pButton pRipple type="button" icon="pi pi-plus" label="Ajouter" class="p-button-text w-auto"
+                    (click)="addCharacteristic()"></button>
+        </div>
+        <div formArrayName="characteristics">
+            <div class="formgrid grid align-items-start" *ngFor="let c of characteristics.controls; let i = index" [formGroupName]="i">
+                <div class="field col-12 md:col-4">
+                    <input pInputText formControlName="name" placeholder="Nom *" />
+                    <small class="p-error" *ngIf="error('characteristics.' + i + '.name') as msg">{{ msg }}</small>
+                </div>
+                <div class="field col-12 md:col-4">
+                    <input pInputText formControlName="value" placeholder="Valeur" />
+                    <small class="p-error" *ngIf="error('characteristics.' + i + '.value') as msg">{{ msg }}</small>
+                </div>
+                <div class="field col-8 md:col-3">
+                    <input pInputText formControlName="unit" placeholder="Unité" />
+                    <small class="p-error" *ngIf="error('characteristics.' + i + '.unit') as msg">{{ msg }}</small>
+                </div>
+                <div class="field col-4 md:col-1">
+                    <button pButton pRipple type="button" icon="pi pi-trash" class="p-button-text p-button-danger"
+                            (click)="characteristics.removeAt(i)"></button>
+                </div>
+            </div>
+        </div>
+
+        <ng-container *ngIf="!isEdit">
+            <div class="flex align-items-center justify-content-between">
+                <h6>Capteurs</h6>
+                <button pButton pRipple type="button" icon="pi pi-plus" label="Ajouter" class="p-button-text w-auto"
+                        (click)="addSensor()"></button>
+            </div>
+            <div formArrayName="sensors">
+                <div class="formgrid grid align-items-start" *ngFor="let s of sensors.controls; let i = index" [formGroupName]="i">
+                    <div class="field col-12 md:col-2">
+                        <input pInputText formControlName="code" placeholder="Code *" />
+                        <small class="p-error" *ngIf="error('sensors.' + i + '.code') as msg">{{ msg }}</small>
+                    </div>
+                    <div class="field col-12 md:col-3">
+                        <input pInputText formControlName="sensorType" placeholder="Type de capteur *" />
+                        <small class="p-error" *ngIf="error('sensors.' + i + '.sensorType') as msg">{{ msg }}</small>
+                    </div>
+                    <div class="field col-6 md:col-2">
+                        <p-inputNumber formControlName="samplingRateHz" placeholder="Fréq. (Hz)" [maxFractionDigits]="3"></p-inputNumber>
+                        <small class="p-error" *ngIf="error('sensors.' + i + '.samplingRateHz') as msg">{{ msg }}</small>
+                    </div>
+                    <div class="field col-6 md:col-2">
+                        <input pInputText formControlName="unit" placeholder="Unité" />
+                        <small class="p-error" *ngIf="error('sensors.' + i + '.unit') as msg">{{ msg }}</small>
+                    </div>
+                    <div class="field col-6 md:col-2 flex align-items-center gap-2">
+                        <p-inputSwitch formControlName="active"></p-inputSwitch><span>Actif</span>
+                    </div>
+                    <div class="field col-6 md:col-1">
+                        <button pButton pRipple type="button" icon="pi pi-trash" class="p-button-text p-button-danger"
+                                (click)="sensors.removeAt(i)"></button>
+                    </div>
+                </div>
+            </div>
+        </ng-container>
+
+        <div class="flex gap-2 justify-content-end mt-4">
+            <button pButton pRipple type="button" label="Annuler" class="p-button-text w-auto"
+                    [routerLink]="isEdit ? ['/equipments', id] : ['/equipments']"></button>
+            <button pButton pRipple type="submit" icon="pi pi-check" label="Enregistrer" class="w-auto"
+                    [loading]="saving"></button>
+        </div>
+    </form>
+    <ng-template #chargement><p class="text-600">Chargement…</p></ng-template>
+</div>

@@ -1,0 +1,51 @@
+<header class="entete">
+    <div class="wrap">
+        <img src="assets/images/industryguard-logo-v2.svg" alt="IndustryGuard Smart" height="48">
+        <button type="button" class="p-button" (click)="login()">Se connecter</button>
+    </div>
+</header>
+
+<div class="wrap">
+    <div class="photo" role="img" aria-label="Maintenance intelligente avec capteurs">
+        <svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 60 H90 l15 -35 l20 65 l20 -45 l12 15 H300 H390 l15 -35 l20 65 l20 -45 l12 15 H600 H690 l15 -35 l20 65 l20 -45 l12 15 H900 H990 l15 -35 l20 65 l20 -45 l12 15 H1200"/>
+        </svg>
+        <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+    </div>
+</div>
+
+<div class="wrap hero">
+    <div>
+        <h1>La maintenance de vos équipements, pilotée par les données</h1>
+        <p>Surveillez vos machines, détectez les anomalies et planifiez les interventions depuis une seule plateforme.</p>
+        <button type="button" class="p-button" (click)="login()">Accéder au tableau de bord</button>
+    </div>
+    <div class="apercu">
+        <h3>État des équipements</h3>
+        <div class="filtres">
+            <button type="button" *ngFor="let f of filtres" [attr.aria-pressed]="f === filtre" (click)="filtre = f">{{ f }}</button>
+        </div>
+        <table>
+            <tbody>
+            <tr *ngFor="let e of equipements">
+                <td>{{ e.nom }}</td>
+                <td><span class="etat" [ngClass]="e.etat">{{ e.etat }}</span></td>
+            </tr>
+            </tbody>
+        </table>
+        <small>Données d’exemple, à titre d’illustration.</small>
+    </div>
+</div>
+
+<section class="bande">
+    <div class="wrap">
+        <h2>Un suivi complet, de la mesure à la réparation</h2>
+        <div class="grille">
+            <div><h3>Surveiller</h3>Fiches des équipements et historique de télémétrie.</div>
+            <div><h3>Détecter</h3>Anomalies, comparaison des modèles et alertes.</div>
+            <div><h3>Intervenir</h3>Interventions de maintenance et suivi des techniciens.</div>
+        </div>
+    </div>
+</section>
+
+<footer>IndustryGuard Smart, {{ annee }}</footer>
