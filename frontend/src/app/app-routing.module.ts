@@ -26,6 +26,11 @@ const routes: Routes = [
                     .then(m => m.EQUIPMENT_ROUTES)
             },
             {
+                path: 'ai',
+                loadChildren: () => import('./features/ai-inference/ai-inference.routes')
+                    .then(m => m.AI_ROUTES)
+            },
+            {
                 path: 'telemetry',
                 loadChildren: () => import('./features/telemetry/telemetry.routes')
                     .then(m => m.TELEMETRY_ROUTES)
