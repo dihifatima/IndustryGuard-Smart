@@ -1,114 +1,232 @@
-# IndustryGuard Smart 
+# IndustryGuard Smart
+### Intelligent Industrial Monitoring & Predictive Maintenance Platform
 
-Ce dossier contient les fichiers Docker Compose nécessaires au déploiement de l'application IndustryGuard Smart et de son infrastructure.
+## 1. Présentation du projet
 
-## 1. Architecture Docker
+**IndustryGuard Smart** est une plateforme intelligente de surveillance industrielle basée sur l'Intelligence Artificielle et une architecture microservices.
 
-| Fichier | Services / Contenu | Utilisation |
-|---|---|---|
-| `docker-compose-infra.yml` | PostgreSQL (equipment_db, telemetry_db, anomaly_db, keycloak_db) + Keycloak (import du realm) | Infrastructure de base |
-| `docker-compose-observability.yml` | Prometheus + Grafana | Supervision et monitoring |
-| `docker-compose-base.yml` | Equipment, Telemetry, Anomaly, AI-Inference, Gateway et Frontend Angular | Application principale |
+Elle a pour objectif d'améliorer la surveillance des équipements industriels en exploitant les données issues de leurs capteurs afin de détecter automatiquement les comportements anormaux et d'anticiper les éventuelles défaillances.
 
-Les trois fichiers utilisent le réseau partagé `shared-network` et le même nom de projet Compose.
+Grâce aux techniques de Deep Learning appliquées aux séries temporelles, la plateforme analyse les données opérationnelles des machines et facilite la prise de décision des équipes de maintenance.
 
-## 2. Prérequis
+Elle propose une interface centralisée permettant de suivre les équipements, consulter les informations de surveillance et gérer les activités selon les rôles des utilisateurs.
 
-- Docker Desktop installé et démarré.
-- Docker Compose disponible.
-- Ports nécessaires disponibles sur la machine.
+## 2. Objectifs
 
-## 3. Démarrage de l'application
+- Surveiller les équipements industriels et leurs paramètres de fonctionnement.
+- Collecter et exploiter les données télémétriques.
+- Détecter automatiquement les anomalies à l'aide de modèles de Deep Learning.
+- Faciliter l'identification des comportements inhabituels des équipements.
+- Centraliser les informations dans un tableau de bord.
+- Améliorer le suivi et la gestion des activités de maintenance.
 
-Depuis la racine du projet :
+## 3. Fonctionnalités principales
+
+### Surveillance des équipements
+- Gestion des équipements industriels.
+- Consultation des informations et caractéristiques des équipements.
+- Suivi des paramètres de fonctionnement.
+- Exploitation des données issues des capteurs.
+
+### Détection intelligente des anomalies
+- Analyse des séries temporelles industrielles.
+- Utilisation de modèles Deep Learning pour la détection des anomalies.
+- Traitement des données via le service AI-Inference.
+- Identification des comportements inhabituels.
+
+### Tableau de bord
+- Interface centralisée de supervision.
+- Visualisation des informations relatives aux équipements.
+- Accès aux fonctionnalités selon les permissions de l'utilisateur.
+
+### Gestion des utilisateurs et des accès
+La plateforme distingue trois rôles principaux :
+
+| Rôle | Responsabilités |
+|---|---|
+| ADMIN | Administration de la plateforme et gestion des utilisateurs. |
+| MAINTENANCE_MANAGER | Supervision des équipements et suivi des activités de maintenance. |
+| TECHNICIAN | Consultation des informations nécessaires aux interventions techniques. |
+
+L'authentification et la gestion des rôles sont assurées par Keycloak.
+
+## 4. Architecture technique
+
+IndustryGuard Smart repose sur une architecture microservices permettant de séparer les responsabilités fonctionnelles et de faciliter l'évolution de la plateforme.
+
+### Backend
+- **Equipment Service** : gestion des équipements industriels.
+- **Telemetry Service** : gestion des données télémétriques.
+- **Anomaly Service** : gestion des anomalies détectées.
+- **AI-Inference Service** : exécution des modèles d'intelligence artificielle.
+- **Gateway Service** : point d'entrée centralisé vers les services backend.
+
+### Frontend
+Une application web développée avec Angular permettant l'accès aux fonctionnalités de la plateforme à travers une interface utilisateur centralisée.
+
+### Intelligence Artificielle
+La détection des anomalies repose sur des approches de Deep Learning appliquées aux séries temporelles industrielles, notamment :
+- CNN 1D
+- TCN (Temporal Convolutional Network)
+
+### Infrastructure et supervision
+- Docker et Docker Compose : conteneurisation et orchestration des services.
+- PostgreSQL : stockage des données.
+- Keycloak : authentification et gestion des autorisations.
+- Prometheus : collecte des métriques.
+- Grafana : visualisation et supervision.
+
+## 5. Technologies utilisées
+
+| Domaine | Technologies |
+|---|---|
+| Frontend | Angular, TypeScript, SCSS |
+| Backend | Java, Spring Boot |
+| Intelligence Artificielle | Python, CNN 1D, TCN |
+| API IA | FastAPI |
+| Base de données | PostgreSQL |
+| Authentification | Keycloak |
+| API Gateway | Spring Cloud Gateway |
+| Conteneurisation | Docker, Docker Compose |
+| Monitoring | Prometheus, Grafana |
+| Gestion de versions | Git, GitHub |
+
+## 6. Structure du projet
+
+```text
+IndustryGuard-Smart/
+│
+├── docker/
+│   ├── docker-compose-infra.yml
+│   ├── docker-compose-observability.yml
+│   └── docker-compose-base.yml
+│
+├── frontend/
+│   └── src/
+│       └── app/
+│           ├── features/
+│           │   ├── dashboard/
+│           │   ├── home/
+│           │   ├── help/
+│           │   └── profile/
+│           └── layout/
+│
+├── microservices/
+│   ├── equipment-service/
+│   ├── telemetry-service/
+│   ├── anomaly-service/
+│   └── ai-inference-service/
+│
+├── spring-cloud/
+│   └── gateway-service/
+│
+├── scripts/
+│
+└── README.md
+```
+
+## 7. Installation et démarrage
+
+### Prérequis
+
+Avant de démarrer le projet, installer :
+
+- Git
+- Docker Desktop
+- Docker Compose
+
+### Récupération du projet
+
+```bash
+git clone <REPOSITORY_URL>
+cd IndustryGuard-Smart
+```
+
+### Démarrage avec Docker
+
+Accéder au dossier Docker :
 
 ```bash
 cd docker
 ```
 
-### Étape 1 : Démarrer l'infrastructure
+**Étape 1 : Démarrer l'infrastructure**
 
 ```bash
 docker compose -f docker-compose-infra.yml up -d
 ```
 
-Cette commande démarre PostgreSQL et Keycloak.
+Cette étape démarre PostgreSQL et Keycloak.
 
-### Étape 2 : Démarrer la supervision
+**Étape 2 : Démarrer les outils de supervision**
 
 ```bash
 docker compose -f docker-compose-observability.yml up -d
 ```
 
-Cette commande démarre Prometheus et Grafana.
+Cette étape démarre Prometheus et Grafana.
 
-### Étape 3 : Démarrer les services applicatifs
+**Étape 3 : Construire et démarrer les services applicatifs**
 
 ```bash
 docker compose -f docker-compose-infra.yml -f docker-compose-base.yml up -d --build
 ```
 
-Cette commande construit les images nécessaires et démarre :
-- Equipment Service
-- Telemetry Service
-- Anomaly Service
-- AI-Inference Service
-- Gateway Service
-- Frontend Angular
+Cette commande démarre les microservices backend, l'AI-Inference, la Gateway et le Frontend.
 
-**Important :** le fichier `docker-compose-infra.yml` est volontairement inclus dans cette commande afin que Compose puisse résoudre la dépendance du Gateway envers Keycloak.
+### Démarrage complet
 
-### Démarrage complet en une seule commande
-
-Il est également possible de démarrer toute l'application directement :
+Pour construire et démarrer l'ensemble des services en une seule commande :
 
 ```bash
 docker compose -f docker-compose-infra.yml -f docker-compose-observability.yml -f docker-compose-base.yml up -d --build
 ```
 
-## 4. Reconstruire le Frontend uniquement
+## 8. Commandes Docker utiles
 
-Après une modification du code Angular, pour reconstruire et redémarrer uniquement le Frontend :
-
-```bash
-docker compose -f docker-compose-infra.yml -f docker-compose-base.yml up -d --build --no-deps frontend
-```
-
-Cette commande évite de reconstruire les autres services.
-
-## 5. Vérification des conteneurs
-
-Afficher les conteneurs actifs :
+**Afficher les conteneurs actifs :**
 
 ```bash
 docker ps
 ```
 
-Afficher l'état des services Compose :
+**Afficher les logs :**
 
 ```bash
-docker compose -f docker-compose-infra.yml -f docker-compose-observability.yml -f docker-compose-base.yml ps
+docker compose -f docker-compose-infra.yml -f docker-compose-base.yml logs -f
 ```
 
-Consulter les logs :
+**Reconstruire uniquement le Frontend :**
 
 ```bash
-docker compose -f docker-compose-infra.yml -f docker-compose-base.yml logs -f frontend
+docker compose -f docker-compose-infra.yml -f docker-compose-base.yml up -d --build --no-deps frontend
 ```
 
-Pour consulter les logs d'un autre service, remplacer `frontend` par son nom.
+**Arrêter les services :**
 
-## 6. Accès aux applications
+```bash
+docker compose -f docker-compose-infra.yml -f docker-compose-observability.yml -f docker-compose-base.yml down
+```
 
-| Outil | URL | Identifiants |
+**Arrêter les services et supprimer les volumes :**
+
+```bash
+docker compose -f docker-compose-infra.yml -f docker-compose-observability.yml -f docker-compose-base.yml down -v
+```
+
+Attention : la dernière commande supprime les données persistées dans les volumes concernés.
+
+## 9. Accès à l'application
+
+| Service | URL | Identifiants |
 |---|---|---|
-| Frontend | http://localhost:4200 | Utilisateurs ci-dessous |
-| Gateway | http://localhost:9000 | JWT Keycloak |
+| Frontend | http://localhost:4200 | Utilisateurs de test |
+| API Gateway | http://localhost:9000 | JWT Keycloak |
 | Keycloak | http://localhost:8081 | admin / admin |
 | Grafana | http://localhost:3000 | admin / admin |
 | Prometheus | http://localhost:9090 | - |
 
-## 7. Utilisateurs de test
+## 10. Comptes de démonstration
 
 Realm : `industryguard-realm`
 
@@ -118,50 +236,54 @@ Realm : `industryguard-realm`
 | marie@igsmart.com | Manager123! | MAINTENANCE_MANAGER |
 | thomas@igsmart.com | Tech123! | TECHNICIAN |
 
-## 8. Générer un token JWT de test
+## 11. Génération d'un token JWT
 
-Exemple avec l'utilisateur Maintenance Manager :
+Pour tester l'authentification via Keycloak :
 
 ```bash
-curl -s -X POST http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/token \
+curl -X POST http://localhost:8081/realms/industryguard-realm/protocol/openid-connect/token \
   -d client_id=industryguard-dev-cli \
   -d grant_type=password \
   -d username=marie@igsmart.com \
   -d password='Manager123!'
 ```
 
-Sous Windows PowerShell, utiliser `curl.exe` à la place de `curl` si nécessaire.
+Sous Windows PowerShell, utiliser `curl.exe` si nécessaire.
 
-## 9. Arrêter les services
+## 12. Supervision et monitoring
 
-Arrêter tous les conteneurs sans supprimer les données :
+La plateforme intègre des outils de supervision :
+
+- **Prometheus** permet de collecter les métriques exposées par les services.
+- **Grafana** permet de visualiser les métriques à travers des tableaux de bord.
+
+Ces outils facilitent le suivi de l'état technique de l'application et de ses composants.
+
+## 13. Gestion des branches Git
+
+Les principales branches du projet sont :
+
+| Branche | Utilisation |
+|---|---|
+| main | Version principale du projet. |
+| develop | Branche d'intégration des développements. |
+| feat/ai-inference | Développement des fonctionnalités liées à l'AI-Inference. |
+
+Pour récupérer les dernières modifications :
 
 ```bash
-docker compose -f docker-compose-infra.yml -f docker-compose-observability.yml -f docker-compose-base.yml down
+git pull origin develop
 ```
 
-Arrêter uniquement les services applicatifs :
+Pour envoyer ses modifications :
 
 ```bash
-docker compose -f docker-compose-infra.yml -f docker-compose-base.yml down
+git add .
+git commit -m "feat: description"
+git push origin <branch-name>
 ```
 
-## 10. Réinitialisation complète
+---
 
-Pour arrêter les services et supprimer les volumes Docker associés :
-
-```bash
-docker compose -f docker-compose-infra.yml -f docker-compose-observability.yml -f docker-compose-base.yml down -v
-```
-
-**Attention :** cette opération supprime les données persistées dans les volumes concernés, notamment les bases PostgreSQL.
-
-Le fichier `init.sql` est exécuté uniquement lors de la première initialisation du volume PostgreSQL. Pour le réexécuter, il faut recréer le volume correspondant.
-
-## 11. Remarques importantes
-
-- Démarrer Docker Desktop avant toute commande.
-- Conserver les trois fichiers Compose dans le même dossier.
-- Utiliser les fichiers Compose combinés lorsque des services dépendent les uns des autres.
-- Ne pas utiliser `down -v` sauf si une réinitialisation des données est réellement souhaitée.
-- Après une modification du Frontend, utiliser la commande de reconstruction ciblée pour éviter de reconstruire toute l'application.
+**IndustryGuard Smart**  
+*Intelligent monitoring for smarter industrial maintenance.*
