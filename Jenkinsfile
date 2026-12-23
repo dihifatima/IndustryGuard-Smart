@@ -23,6 +23,8 @@ pipeline {
     }
     environment {
         COMPOSE = 'docker compose -f docker/docker-compose-infra.yml -f docker/docker-compose-base.yml'
+        // Testcontainers lancé depuis Jenkins (lui-même dans Docker Desktop)
+        TESTCONTAINERS_HOST_OVERRIDE = 'host.docker.internal'
     }
 
     stages {
