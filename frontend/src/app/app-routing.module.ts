@@ -21,6 +21,16 @@ const routes: Routes = [
                     .then(m => m.DashboardComponent)
             },
             {
+                path: 'profile',
+                loadComponent: () => import('./features/profile/profile.component')
+                    .then(m => m.ProfileComponent)
+            },
+            {
+                path: 'help',
+                loadComponent: () => import('./features/help/help.component')
+                    .then(m => m.HelpComponent)
+            },
+            {
                 path: 'equipments',
                 loadChildren: () => import('./features/equipments/equipments.routes')
                     .then(m => m.EQUIPMENT_ROUTES)
