@@ -41,22 +41,31 @@ pipeline {
             }
         }
 
-        stage('CI - Backend : build et tests') {
+        stage('CI - Build et tests en parallèle') {
             steps {
                 withCredentials([file(credentialsId: 'industryguard-env', variable: 'ENV_FILE')]) {
                     script {
-                        for (dir in changed.findAll { it != 'frontend' }) {
-                            def name = dir.tokenize('/').last()
-                            def db = name.replace('-service', '_db')
-                            stage(name) {
-                                withEnv(["SVC_DIR=${dir}", "SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${db}"]) {
-                                    sh '''
-                                        set +x
-                                        export SPRING_DATASOURCE_USERNAME="$(grep '^POSTGRES_USER=' "$ENV_FILE" | cut -d= -f2- | tr -d '\\r"')"
-                                        export SPRING_DATASOURCE_PASSWORD="$(grep '^POSTGRES_PASSWORD=' "$ENV_FILE" | cut -d= -f2- | tr -d '\\r"')"
-                                        mvn -B -ntp -f "$SVC_DIR/pom.xml" clean verify
-                                    '''
-                                }
+                        // 3 builds à la fois, pour ne pas saturer la RAM
+                        for (lot in changed.collate(3)) {
+                            parallel lot.collectEntries { dir ->
+                                def name = dir.tokenize('/').last()
+                                [(name): {
+                                    stage(name) {
+                                        if (dir == 'frontend') {
+                                            sh 'cd frontend && npm install --legacy-peer-deps && npm run build -- --configuration production'
+                                        } else {
+                                            def db = name.replace('-service', '_db')
+                                            withEnv(["SVC_DIR=${dir}", "SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${db}"]) {
+                                                sh '''
+                                                    set +x
+                                                    export SPRING_DATASOURCE_USERNAME="$(grep '^POSTGRES_USER=' "$ENV_FILE" | cut -d= -f2- | tr -d '\\r"')"
+                                                    export SPRING_DATASOURCE_PASSWORD="$(grep '^POSTGRES_PASSWORD=' "$ENV_FILE" | cut -d= -f2- | tr -d '\\r"')"
+                                                    mvn -B -ntp -f "$SVC_DIR/pom.xml" clean verify
+                                                '''
+                                            }
+                                        }
+                                    }
+                                }]
                             }
                         }
                     }
@@ -64,16 +73,6 @@ pipeline {
             }
             post {
                 always { junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml' }
-            }
-        }
-
-        stage('CI - Frontend : build') {
-            when { expression { changed.contains('frontend') } }
-            steps {
-                dir('frontend') {
-                    sh 'npm install --legacy-peer-deps'
-                    sh 'npm run build -- --configuration production'
-                }
             }
         }
 
