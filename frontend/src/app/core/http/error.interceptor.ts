@@ -5,6 +5,14 @@ import {KeycloakService} from 'keycloak-angular';
 import {Observable, throwError} from 'rxjs';
 import {catchError} from 'rxjs/operators';
 
+/** Message renvoyé par le serveur (ProblemDetail, erreurs par champ ou message brut). */
+export function serverMessage(err: HttpErrorResponse): string {
+    const body = err.error;
+    if (typeof body === 'string' && body.trim() && !body.trim().startsWith('<')) return body;
+    const fields = body?.errors ? Object.values(body.errors).join(' ; ') : '';
+    return fields || body?.detail || body?.message || err.message;
+}
+
 /**
  * Transforme les erreurs du gateway / des microservices (ProblemDetail RFC 7807) en toasts PrimeNG.
  * Le composant reçoit toujours l'erreur d'origine (ex. pour afficher les erreurs par champ).
@@ -25,7 +33,7 @@ export class ErrorInterceptor implements HttpInterceptor {
     private notify(err: HttpErrorResponse) {
         const problem = err.error ?? {};
         let summary = problem.title || 'Erreur';
-        let detail: string = problem.detail || err.message;
+        let detail: string = serverMessage(err);
 
         switch (err.status) {
             case 0:
@@ -41,7 +49,10 @@ export class ErrorInterceptor implements HttpInterceptor {
                 summary = 'Accès refusé';
                 // 403 d'une règle métier (ProblemDetail du service, ex. dernier admin actif) : on affiche son message.
                 // 403 du gateway (rôle insuffisant) : corps vide, message générique.
-                detail = problem.detail || 'Vous n\'avez pas les droits nécessaires pour cette action.';
+                detail = problem.detail || problem.message || 'Vous n\'avez pas les droits nécessaires pour cette action.';
+                break;
+            case 503:
+                summary = problem.title || 'Service indisponible';
                 break;
             case 502:
                 summary = 'Authentification indisponible';

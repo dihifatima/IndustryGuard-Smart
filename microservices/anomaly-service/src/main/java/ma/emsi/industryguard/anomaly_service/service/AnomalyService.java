@@ -16,7 +16,7 @@ public interface AnomalyService {
     AnomalyResponse analyze(AnalyzeAnomalyRequest request, String actor);
 
     Page<AnomalyResponse> search(Severity severity, QualificationStatus qualification,
-                                 UUID equipmentId, UUID sensorId, String q, Pageable pageable);
+                                 UUID equipmentId, UUID sensorId, String q, Boolean anomaly, Pageable pageable);
 
     AnomalyResponse getById(UUID id);
 

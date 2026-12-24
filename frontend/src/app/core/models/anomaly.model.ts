@@ -8,6 +8,8 @@ export interface Anomaly {
     equipmentName?: string;
     sensorId: string;
     sensorCode?: string;
+    /** Verdict de l'analyse : true = anomalie, false = signal normal. */
+    anomaly: boolean;
     detectedAt: string;
     anomalyType: string;
     severity: Severity;
@@ -44,15 +46,30 @@ export interface AnomalyStats {
     inProgressInterventionsCount: number;
 }
 
+export type ModelName = 'tcn' | 'cnn1d';
+export type DatasetName = 'forda' | 'cwru_p1' | 'cwru_p2';
+
+export const MODEL_OPTIONS: {label: string; value: ModelName}[] = [
+    {label: 'TCN', value: 'tcn'},
+    {label: 'CNN 1D', value: 'cnn1d'}
+];
+
+/** minPoints : taille de la fenêtre analysée (seule la dernière fenêtre du signal est lue). */
+export const DATASET_OPTIONS: {label: string; value: DatasetName; minPoints: number}[] = [
+    {label: 'FordA (500 mesures min.)', value: 'forda', minPoints: 500},
+    {label: 'CWRU P1 (1024 mesures min.)', value: 'cwru_p1', minPoints: 1024},
+    {label: 'CWRU P2 (1024 mesures min.)', value: 'cwru_p2', minPoints: 1024}
+];
+
 export interface AnalyzeAnomalyRequest {
     equipmentId: string;
-    equipmentCode?: string;
-    equipmentName?: string;
+    equipmentCode: string;
+    equipmentName: string;
     sensorId: string;
-    sensorCode?: string;
-    windowSize?: number;
-    anomalyType?: string;
-    description?: string;
+    sensorCode: string;
+    dataset: DatasetName;
+    model: ModelName;
+    batchId: string;
 }
 
 export interface QualifyAnomalyRequest {
@@ -62,6 +79,8 @@ export interface QualifyAnomalyRequest {
 
 export interface AnomalyFilter {
     q?: string;
+    anomaly?: boolean | null;
+    sensorId?: string | null;
     severity?: Severity | null;
     qualification?: QualificationStatus | null;
     equipmentId?: string | null;

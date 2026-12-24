@@ -1,0 +1,84 @@
+<div class="card">
+    <h6 class="mt-0">1. Importer un signal (CSV)</h6>
+    <div class="p-fluid formgrid grid">
+        <div class="field col-12 md:col-6">
+            <label>Équipement *</label>
+            <p-dropdown [(ngModel)]="equipment" [options]="equipments" optionLabel="label" [filter]="true"
+                        filterBy="label" placeholder="Sélectionner un équipement" [disabled]="uploading || polling"
+                        (onChange)="onEquipmentChange()"></p-dropdown>
+        </div>
+        <div class="field col-12 md:col-6">
+            <label>Capteur *</label>
+            <p-dropdown [(ngModel)]="sensorId" [options]="sensors" optionLabel="code" optionValue="id"
+                        placeholder="Sélectionner un capteur" [disabled]="!equipment || uploading || polling"
+                        (onChange)="clearResult()"></p-dropdown>
+        </div>
+    </div>
+    <p class="text-600">
+        Colonnes attendues : <code>timestamp</code> et le code du capteur. Les dates doivent avoir moins de 90 jours.
+        <span *ngIf="expectedHeader">En-tête : <code>{{ expectedHeader }}</code></span>
+    </p>
+
+    <div class="flex flex-wrap align-items-center gap-2">
+        <input type="file" accept=".csv" class="p-inputtext" aria-label="Fichier CSV"
+               [disabled]="uploading || polling || !sensorId" (change)="onFileSelected($event)">
+        <button pButton type="button" icon="pi pi-upload" label="Importer" [loading]="uploading || polling"
+                [disabled]="!file || !sensorId || uploading || polling" (click)="upload()"></button>
+    </div>
+
+    <p class="p-error" role="alert" *ngIf="importError">{{ importError }}</p>
+
+    <div class="mt-3" *ngIf="batch" aria-live="polite">
+        <p-tag [value]="statusLabel(batch.status)" [severity]="statusSeverity(batch.status)"></p-tag>
+        <span class="ml-3">{{ batch.rowCount }} lignes acceptées, {{ batch.rejectedRows }} rejetées</span>
+        <p class="p-error" *ngIf="batch.errorMessage">{{ batch.errorMessage }}</p>
+    </div>
+
+    <p *ngIf="timedOut">
+        L'import n'est pas terminé après 2 minutes.
+        <button pButton type="button" label="Vérifier à nouveau" class="p-button-text" (click)="poll()"></button>
+    </p>
+    <button *ngIf="importError && batchId && !polling" pButton type="button" label="Vérifier à nouveau"
+            class="p-button-text" (click)="poll()"></button>
+</div>
+
+<div class="card" *ngIf="imported">
+    <h6 class="mt-0">2. Lancer l'analyse</h6>
+    <div class="p-fluid formgrid grid">
+        <div class="field col-12 md:col-6">
+            <label>Modèle</label>
+            <p-dropdown [(ngModel)]="model" [options]="modelOptions" optionLabel="label" optionValue="value"
+                        (onChange)="clearResult()"></p-dropdown>
+        </div>
+        <div class="field col-12 md:col-6">
+            <label>Jeu de données du modèle</label>
+            <p-dropdown [(ngModel)]="dataset" [options]="datasetOptions" optionLabel="label" optionValue="value"
+                        (onChange)="clearResult()"></p-dropdown>
+        </div>
+    </div>
+    <p class="text-600">Seules les {{ minPoints }} dernières mesures sont analysées.</p>
+    <p class="p-error" *ngIf="!enoughPoints">
+        Cet import ne contient pas assez de mesures : il en faut au moins {{ minPoints }}.
+    </p>
+    <button pButton type="button" icon="pi pi-bolt" label="Analyser" [loading]="analyzing"
+            [disabled]="!sensorId || !enoughPoints || analyzing" (click)="analyze()"></button>
+    <p class="p-error" role="alert" *ngIf="analysisError">{{ analysisError }}</p>
+
+    <div class="surface-ground border-round p-3 mt-3" *ngIf="result as r" aria-live="polite">
+        <div class="flex flex-wrap align-items-center gap-2 mb-3">
+            <p-tag [value]="r.anomaly ? 'Anomalie détectée' : 'Signal normal'"
+                   [severity]="r.anomaly ? 'danger' : 'success'"></p-tag>
+            <p-tag [value]="severityLabel(r.severity)" [severity]="severityTag(r.severity)"></p-tag>
+        </div>
+        <div class="grid">
+            <div class="col-12 md:col-6">Type : <strong>{{ r.anomalyType }}</strong></div>
+            <div class="col-12 md:col-6">Score combiné : <strong>{{ r.combinedScore | number:'1.2-3' }}</strong></div>
+            <div class="col-12 md:col-6">CNN 1D : {{ r.cnnPrediction }} ({{ r.cnnScore | number:'1.2-3' }})</div>
+            <div class="col-12 md:col-6">TCN : {{ r.tcnPrediction }} ({{ r.tcnScore | number:'1.2-3' }})</div>
+            <div class="col-12">{{ r.modelAgreement ? 'Les deux modèles sont d’accord.' : 'Les deux modèles divergent.' }}</div>
+        </div>
+        <a pButton class="p-button-text" label="Voir ce résultat" [routerLink]="['/anomalies', r.id]"></a>
+        <a pButton class="p-button-text" label="Voir dans la liste" routerLink="/anomalies"
+           [queryParams]="{anomaly: r.anomaly, equipmentId: equipment?.id}"></a>
+    </div>
+</div>

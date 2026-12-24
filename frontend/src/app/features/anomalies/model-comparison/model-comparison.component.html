@@ -1,19 +1,28 @@
+<div class="card" *ngIf="loading">Chargement…</div>
+<div class="card" *ngIf="!loading && !anomaly">
+    <p>Ce résultat n'a pas pu être chargé.</p>
+    <a pButton label="Retour aux résultats" routerLink="/anomalies"></a>
+</div>
+
 <div class="card" *ngIf="anomaly">
     <div class="flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <button pButton icon="pi pi-arrow-left" label="Retour" class="p-button-text mb-2" routerLink="/anomalies"></button>
-            <h2 class="m-0">Détail de l'anomalie : {{ anomaly.anomalyType }}</h2>
+            <h2 class="m-0">{{ anomaly.anomaly ? 'Anomalie' : 'Signal normal' }} : {{ anomaly.anomalyType }}</h2>
             <p class="text-color-secondary m-0 mt-1">
                 Équipement : {{ anomaly.equipmentName || anomaly.equipmentCode || anomaly.equipmentId }} ·
-                Détectée le {{ anomaly.detectedAt | date:'dd/MM/yyyy HH:mm:ss' }}
+                Capteur : {{ anomaly.sensorCode || anomaly.sensorId }} · Analysé le {{ anomaly.detectedAt | date:'dd/MM/yyyy HH:mm:ss' }}
             </p>
         </div>
         <div class="flex gap-2 align-items-center">
+            <p-tag [value]="anomaly.anomaly ? 'Anomalie' : 'Normal'" [severity]="anomaly.anomaly ? 'danger' : 'success'"></p-tag>
             <p-tag [value]="severityLabel(anomaly.severity)" [severity]="severityTag(anomaly.severity)"></p-tag>
             <p-tag [value]="qualificationLabel(anomaly.qualification)" [severity]="qualificationSeverity(anomaly.qualification)"></p-tag>
+            <ng-container *ngIf="anomaly.anomaly">
             <button *appHasRole="writeRoles" pButton label="Planifier intervention" icon="pi pi-wrench"
                     [routerLink]="['/interventions/new']"
                     [queryParams]="{anomalyId: anomaly.id, equipmentId: anomaly.equipmentId, equipmentName: anomaly.equipmentName}"></button>
+            </ng-container>
         </div>
     </div>
 
@@ -54,4 +63,18 @@
             <strong>Qualification ({{ anomaly.qualifiedBy }}) :</strong> {{ anomaly.qualificationComment }}
         </p>
     </div>
+
+    <form *appHasRole="writeRoles" [formGroup]="form" (ngSubmit)="save()" class="p-fluid mt-4">
+        <h4>Qualification</h4>
+        <div class="field">
+            <label>Statut</label>
+            <p-dropdown formControlName="qualification" [options]="qualificationOptions"
+                        optionLabel="label" optionValue="value"></p-dropdown>
+        </div>
+        <div class="field">
+            <label for="comment">Commentaire</label>
+            <textarea id="comment" pInputTextarea formControlName="comment" rows="3"></textarea>
+        </div>
+        <button pButton type="submit" label="Enregistrer la qualification" class="w-auto" [loading]="saving"></button>
+    </form>
 </div>

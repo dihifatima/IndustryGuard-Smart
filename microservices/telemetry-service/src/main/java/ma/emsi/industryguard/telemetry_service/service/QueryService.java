@@ -86,7 +86,7 @@ public class QueryService {
         return points;
     }
 
-    public SequenceResponse sequence(UUID sensorId, int window) {
+    public SequenceResponse sequence(UUID sensorId, int window, UUID batchId) {
         if (window < 1 || window > MAX_POINTS) {
             throw bad("window doit être compris entre 1 et 10000.");
         }
@@ -94,7 +94,7 @@ public class QueryService {
         if (signal.getValueType() == ValueType.TEXT) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "Le signal de ce capteur est de type texte.");
         }
-        List<HistoryPoint> points = jdbc.lastValues(signal.getId(), window);
+        List<HistoryPoint> points = jdbc.lastValues(signal.getId(), window, batchId);
         if (points.isEmpty()) {
             throw ResourceNotFoundException.of("Données du capteur", sensorId);
         }

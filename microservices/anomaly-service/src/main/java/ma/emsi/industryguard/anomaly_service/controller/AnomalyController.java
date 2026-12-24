@@ -56,8 +56,9 @@ public class AnomalyController {
             @RequestParam(required = false) UUID equipmentId,
             @RequestParam(required = false) UUID sensorId,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) Boolean anomaly,
             @PageableDefault(size = 10, sort = "detectedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return anomalyService.search(severity, qualification, equipmentId, sensorId, q, pageable);
+        return anomalyService.search(severity, qualification, equipmentId, sensorId, q, anomaly, pageable);
     }
 
     @GetMapping("/stats")

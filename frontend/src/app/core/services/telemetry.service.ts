@@ -21,12 +21,17 @@ export class TelemetryService {
 
     constructor(private http: HttpClient) {}
 
-    /** POST /api/telemetry/import?equipmentId= (multipart) : ADMIN, MANAGER */
+    /** POST /api/telemetry/import (multipart : file, equipmentId) : ADMIN, MANAGER */
     importCsv(equipmentId: string, file: File): Observable<ImportResponse> {
         const body = new FormData();
         body.append('file', file);
-        const params = new HttpParams().set('equipmentId', equipmentId);
-        return this.http.post<ImportResponse>(`${this.baseUrl}/import`, body, {params});
+        body.append('equipmentId', equipmentId);
+        return this.http.post<ImportResponse>(`${this.baseUrl}/import`, body);
+    }
+
+    /** GET /api/telemetry/batches/{batchId} */
+    getBatch(batchId: string): Observable<TelemetryBatch> {
+        return this.http.get<TelemetryBatch>(`${this.baseUrl}/batches/${batchId}`);
     }
 
     search(filter: MeasurementFilter): Observable<Page<Measurement>> {

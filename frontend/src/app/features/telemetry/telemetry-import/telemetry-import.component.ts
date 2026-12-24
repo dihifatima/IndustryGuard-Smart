@@ -1,4 +1,4 @@
-import {Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {RouterModule} from '@angular/router';
@@ -21,34 +21,27 @@ import {
     batchStatusSeverity,
     TelemetryBatch
 } from '../../../core/models/telemetry.model';
+import {SignalAnalysisComponent} from '../../equipments/signal-analysis/signal-analysis.component';
 import {HasRoleDirective} from '../../../core/auth/has-role.directive';
 import {DELETE_ROLES} from '../../../core/auth/permissions';
 
-/** Limite par défaut du backend (IMPORT_MAX_SIZE). */
-const MAX_SIZE = 200 * 1024 * 1024;
 const POLL_MS = 3000;
 
 @Component({
     selector: 'app-telemetry-import',
     standalone: true,
     imports: [CommonModule, FormsModule, RouterModule, TableModule, ButtonModule, DropdownModule,
-        TagModule, RippleModule, TooltipModule, HasRoleDirective],
+        TagModule, RippleModule, TooltipModule, HasRoleDirective, SignalAnalysisComponent],
     templateUrl: './telemetry-import.component.html',
     styleUrls: ['./telemetry-import.component.scss']
 })
 export class TelemetryImportComponent implements OnInit, OnDestroy {
-    @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
-
     readonly deleteRoles = DELETE_ROLES;
     readonly statusOptions = BATCH_STATUS_OPTIONS;
     readonly statusLabel = batchStatusLabel;
     readonly statusSeverity = batchStatusSeverity;
 
     equipments: { id: string; label: string }[] = [];
-    equipmentId: string | null = null;
-    file: File | null = null;
-    fileError: string | null = null;
-    uploading = false;
 
     batches: TelemetryBatch[] = [];
     total = 0;
@@ -106,39 +99,6 @@ export class TelemetryImportComponent implements OnInit, OnDestroy {
 
     equipmentLabel(id: string): string {
         return this.equipments.find(e => e.id === id)?.label ?? id;
-    }
-
-    onFileSelected(event: Event): void {
-        const file = (event.target as HTMLInputElement).files?.[0] ?? null;
-        this.fileError = null;
-        if (file) {
-            if (!file.name.toLowerCase().endsWith('.csv') || file.name.length > 255) {
-                this.fileError = 'Le fichier doit avoir l\'extension .csv (255 caractères au maximum).';
-            } else if (file.size === 0) {
-                this.fileError = 'Le fichier est vide.';
-            } else if (file.size > MAX_SIZE) {
-                this.fileError = 'Le fichier dépasse 200 Mo.';
-            }
-        }
-        this.file = this.fileError ? null : file;
-    }
-
-    upload(): void {
-        if (!this.file || !this.equipmentId) {
-            return;
-        }
-        this.uploading = true;
-        this.service.importCsv(this.equipmentId, this.file).subscribe({
-            next: () => {
-                this.uploading = false;
-                this.file = null;
-                this.fileInput.nativeElement.value = '';
-                this.messages.add({severity: 'success', summary: 'Import lancé', detail: 'Le traitement est en cours.'});
-                this.applyFilters();
-            },
-            // Le message du backend est déjà affiché par ErrorInterceptor
-            error: () => (this.uploading = false)
-        });
     }
 
     onLazyLoad(e: { first?: number; rows?: number | null }): void {

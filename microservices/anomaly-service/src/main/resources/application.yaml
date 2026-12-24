@@ -32,6 +32,7 @@ app:
   services:
     telemetry-url: ${TELEMETRY_SERVICE_URL:http://localhost:9002}
     ai-inference-url: ${AI_INFERENCE_URL:http://localhost:8000}
+  forda-normal-class: ${FORDA_NORMAL_CLASS:0}   # 0 ou 1 : à vérifier dans le notebook
 
 management:
   endpoints:

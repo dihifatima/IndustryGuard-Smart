@@ -34,7 +34,8 @@ public class AnomalyMapper {
                 a.getQualifiedBy(),
                 a.getQualifiedAt(),
                 a.getDescription(),
-                a.getCreatedAt()
+                a.getCreatedAt(),
+                a.isAnomaly()
         );
     }
 

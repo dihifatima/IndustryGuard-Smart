@@ -3,6 +3,8 @@ package ma.emsi.industryguard.anomaly_service.service.impl;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.emsi.industryguard.anomaly_service.client.AiFeign;
+import ma.emsi.industryguard.anomaly_service.client.TelemetryFeign;
 import ma.emsi.industryguard.anomaly_service.dto.AnalyzeAnomalyRequest;
 import ma.emsi.industryguard.anomaly_service.dto.AnomalyResponse;
 import ma.emsi.industryguard.anomaly_service.dto.AnomalyStatsResponse;
@@ -19,6 +21,7 @@ import ma.emsi.industryguard.anomaly_service.repository.AlertRepository;
 import ma.emsi.industryguard.anomaly_service.repository.AnomalyRepository;
 import ma.emsi.industryguard.anomaly_service.repository.InterventionRepository;
 import ma.emsi.industryguard.anomaly_service.service.AnomalyService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -40,29 +43,47 @@ public class AnomalyServiceImpl implements AnomalyService {
     private final AlertRepository alertRepository;
     private final InterventionRepository interventionRepository;
     private final AnomalyMapper mapper;
+    private final TelemetryFeign telemetry;
+    private final AiFeign ai;
+
+    @Value("${app.forda-normal-class}")
+    private int fordaNormalClass;
 
     @Override
     public AnomalyResponse analyze(AnalyzeAnomalyRequest request, String actor) {
-        int windowSize = request.windowSize() != null && request.windowSize() > 0 ? request.windowSize() : 64;
+        String dataset = request.dataset() != null ? request.dataset() : "forda";
+        String model = request.model() != null ? request.model() : "tcn";
+        boolean forda = dataset.equals("forda");
+        int windowSize = forda ? 500 : 1024;
+        int normalClass = forda ? fordaNormalClass : 0;
 
-        // Calcul des scores CNN 1D et TCN (fallback déterministe tant que ai-inference / telemetry-service ne sont pas connectés)
-        long seed = Math.abs(request.equipmentId().getMostSignificantBits() ^ request.sensorId().getLeastSignificantBits());
-        double cnnScore = roundScore(0.45 + ((seed % 50) / 100.0));
-        double tcnScore = roundScore(0.42 + (((seed / 7) % 53) / 100.0));
-        double combinedScore = roundScore((cnnScore + tcnScore) / 2.0);
+        // 1. Lire le signal importé (telemetry-service)
+        List<Double> values = telemetry.sequence(request.sensorId(), windowSize, request.batchId())
+                .values().stream().map(TelemetryFeign.Value::v).toList();
+        if (values.size() < windowSize) {
+            throw new IllegalArgumentException(
+                    "Il faut au moins " + windowSize + " mesures (reçu : " + values.size() + ").");
+        }
 
-        String cnnPrediction = cnnScore >= 0.5 ? "ANOMALY" : "NORMAL";
-        String tcnPrediction = tcnScore >= 0.5 ? "ANOMALY" : "NORMAL";
-        boolean modelAgreement = cnnPrediction.equals(tcnPrediction);
-        Severity severity = resolveSeverity(combinedScore);
+        // 2. Interroger les deux modèles (ai-inference-service)
+        AiFeign.Response cnn = ai.predict(new AiFeign.Request(dataset, "cnn1d", values));
+        AiFeign.Response tcn = ai.predict(new AiFeign.Request(dataset, "tcn", values));
 
-        String anomalyType = (request.anomalyType() != null && !request.anomalyType().isBlank())
-                ? request.anomalyType().trim()
-                : inferAnomalyType(combinedScore);
+        // 3. Le modèle choisi donne le verdict ; score = probabilité d'anomalie
+        double cnnScore = roundScore(1 - cnn.probabilities().get(normalClass));
+        double tcnScore = roundScore(1 - tcn.probabilities().get(normalClass));
+        boolean useCnn = model.equals("cnn1d");
+        AiFeign.Response chosen = useCnn ? cnn : tcn;
+        double score = useCnn ? cnnScore : tcnScore;
+        boolean isAnomaly = chosen.classe() != normalClass;
+
+        Severity severity = isAnomaly ? resolveSeverity(score) : Severity.LOW;
+        String anomalyType = isAnomaly ? chosen.label() : "NORMAL";
 
         String description = (request.description() != null && !request.description().isBlank())
                 ? request.description().trim()
-                : String.format("Analyse CNN 1D (%.2f) vs TCN (%.2f) sur fenêtre de %d points", cnnScore, tcnScore, windowSize);
+                : String.format("Modèle choisi : %s (%s). CNN 1D %.3f, TCN %.3f, fenêtre de %d points",
+                        model, dataset, cnnScore, tcnScore, windowSize);
 
         Anomaly anomaly = Anomaly.builder()
                 .equipmentId(request.equipmentId())
@@ -75,10 +96,11 @@ public class AnomalyServiceImpl implements AnomalyService {
                 .severity(severity)
                 .cnnScore(cnnScore)
                 .tcnScore(tcnScore)
-                .combinedScore(combinedScore)
-                .cnnPrediction(cnnPrediction)
-                .tcnPrediction(tcnPrediction)
-                .modelAgreement(modelAgreement)
+                .combinedScore(score)
+                .cnnPrediction(cnn.label())
+                .tcnPrediction(tcn.label())
+                .modelAgreement(cnn.classe() == tcn.classe())
+                .anomaly(isAnomaly)
                 .windowSize(windowSize)
                 .qualification(QualificationStatus.PENDING)
                 .description(description)
@@ -94,7 +116,7 @@ public class AnomalyServiceImpl implements AnomalyService {
                     .equipmentId(saved.getEquipmentId())
                     .equipmentName(saved.getEquipmentName())
                     .title("Alerte " + severity + " - " + anomalyType)
-                    .message("Anomalie détectée sur " + equipLabel + " (score combiné: " + combinedScore + ")")
+                    .message("Anomalie détectée sur " + equipLabel + " (score : " + score + ")")
                     .severity(severity)
                     .status(AlertStatus.OPEN)
                     .reportSummary("Alerte générée automatiquement suite à l'analyse lancée par " + actor)
@@ -102,14 +124,14 @@ public class AnomalyServiceImpl implements AnomalyService {
             alertRepository.save(alert);
         }
 
-        log.info("Anomalie {} créée par {} (sévérité={}, score={})", saved.getId(), actor, severity, combinedScore);
+        log.info("Analyse {} créée par {} (anomalie={}, score={})", saved.getId(), actor, isAnomaly, score);
         return mapper.toResponse(saved);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<AnomalyResponse> search(Severity severity, QualificationStatus qualification,
-                                        UUID equipmentId, UUID sensorId, String q, Pageable pageable) {
+                                        UUID equipmentId, UUID sensorId, String q, Boolean anomaly, Pageable pageable) {
         Specification<Anomaly> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (severity != null) {
@@ -123,6 +145,9 @@ public class AnomalyServiceImpl implements AnomalyService {
             }
             if (sensorId != null) {
                 predicates.add(cb.equal(root.get("sensorId"), sensorId));
+            }
+            if (anomaly != null) {
+                predicates.add(cb.equal(root.get("anomaly"), anomaly));
             }
             if (q != null && !q.isBlank()) {
                 String pattern = "%" + q.trim().toLowerCase() + "%";
@@ -190,13 +215,6 @@ public class AnomalyServiceImpl implements AnomalyService {
         if (score >= 0.70) return Severity.HIGH;
         if (score >= 0.50) return Severity.MEDIUM;
         return Severity.LOW;
-    }
-
-    private String inferAnomalyType(double score) {
-        if (score >= 0.85) return "VIBRATION_SPIKE";
-        if (score >= 0.70) return "OVERHEATING";
-        if (score >= 0.50) return "SIGNAL_DRIFT";
-        return "MINOR_FLUCTUATION";
     }
 
     private double roundScore(double value) {

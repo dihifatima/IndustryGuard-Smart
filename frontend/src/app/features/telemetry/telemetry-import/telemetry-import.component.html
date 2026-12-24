@@ -1,31 +1,10 @@
-<div class="card">
-    <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
-        <h5 class="m-0">Import CSV</h5>
-        <button pButton pRipple type="button" class="p-button-outlined" icon="pi pi-chart-line"
-                label="Historique" routerLink="/telemetry/history"></button>
-    </div>
-
-    <div class="p-fluid formgrid grid">
-        <div class="field col-12 md:col-5">
-            <label>Équipement *</label>
-            <p-dropdown [(ngModel)]="equipmentId" [options]="equipments" optionLabel="label" optionValue="id"
-                        [filter]="true" filterBy="label" placeholder="Sélectionner un équipement"></p-dropdown>
-        </div>
-        <div class="field col-12 md:col-5">
-            <label for="csv">Fichier CSV *</label>
-            <input #fileInput id="csv" type="file" accept=".csv" class="p-inputtext" (change)="onFileSelected($event)">
-            <small class="p-error" *ngIf="fileError">{{ fileError }}</small>
-        </div>
-        <div class="field col-12 md:col-2 flex align-items-end">
-            <button pButton pRipple type="button" icon="pi pi-upload" label="Importer" [loading]="uploading"
-                    [disabled]="!file || !equipmentId" (click)="upload()"></button>
-        </div>
-    </div>
-    <small class="text-600">
-        Une colonne d'horodatage est obligatoire (timestamp, time, date ou datetime ; UTC si aucun fuseau).
-        Une colonne portant le code d'un capteur est rattachée à ce capteur.
-    </small>
+<div class="flex align-items-center justify-content-between mb-3">
+    <h5 class="m-0">Import CSV et analyse</h5>
+    <button pButton pRipple type="button" class="p-button-outlined" icon="pi pi-chart-line"
+            label="Historique" routerLink="/telemetry/history"></button>
 </div>
+
+<app-signal-analysis (importStarted)="applyFilters()"></app-signal-analysis>
 
 <div class="card">
     <div class="flex flex-wrap align-items-center justify-content-between gap-2 mb-3">

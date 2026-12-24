@@ -70,16 +70,18 @@ public class TelemetryJdbcRepository {
                 interval, signalId, Timestamp.from(from), Timestamp.from(to), limit);
     }
 
-    /** Les N dernières valeurs numériques, remises en ordre chronologique. */
-    public List<HistoryPoint> lastValues(UUID signalId, int window) {
-        return jdbc.query("""
-                SELECT measured_at, value_num FROM (
-                    SELECT measured_at, value_num FROM measurements
-                    WHERE signal_id = ? AND value_num IS NOT NULL
-                    ORDER BY measured_at DESC LIMIT ?) recent
-                ORDER BY measured_at
-                """, (rs, i) -> new HistoryPoint(rs.getTimestamp(1).toInstant(), rs.getDouble(2), null, null, null, null),
-                signalId, window);
+    /** Les N dernières valeurs numériques (d'un import si batchId est fourni), en ordre chronologique. */
+    public List<HistoryPoint> lastValues(UUID signalId, int window, UUID batchId) {
+        String filter = batchId == null ? "" : " AND batch_id = ?";
+        Object[] args = batchId == null
+                ? new Object[]{signalId, window}
+                : new Object[]{signalId, batchId, window};
+        return jdbc.query("SELECT measured_at, value_num FROM ("
+                        + "SELECT measured_at, value_num FROM measurements "
+                        + "WHERE signal_id = ? AND value_num IS NOT NULL" + filter
+                        + " ORDER BY measured_at DESC LIMIT ?) recent ORDER BY measured_at",
+                (rs, i) -> new HistoryPoint(rs.getTimestamp(1).toInstant(), rs.getDouble(2), null, null, null, null),
+                args);
     }
 
     public int deleteChunk(UUID batchId) {
