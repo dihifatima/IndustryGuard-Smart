@@ -1,6 +1,6 @@
 ![IndustryGuard Smart Logo](./assets/logo.png)
 
-# IndustryGuard Smart : surveillance et maintenance industrielle intelligente 🏭
+# IndustryGuard Smart : surveillance et maintenance industrielle intelligente 
 
 IndustryGuard Smart est une plateforme web de surveillance des équipements industriels basée sur le Deep Learning et une architecture microservices. Elle permet de gérer les équipements et leurs capteurs, d'importer les données télémétriques, de détecter les anomalies avec un CNN 1D et un TCN, et de suivre les activités de maintenance selon le rôle de chaque utilisateur.
 
@@ -19,7 +19,7 @@ IndustryGuard Smart est une plateforme web de surveillance des équipements indu
 - [Contribuer](#contribuer-)
 - [Remerciements](#remerciements-)
 
-## Architecture logicielle 🧱
+## Architecture logicielle 
 
 ![Architecture d'IndustryGuard Smart](./assets/architecture.png)
 
@@ -34,7 +34,7 @@ L'interface web Angular communique avec les microservices par des API REST, à t
 | `anomaly-service` | Gestion des anomalies détectées |
 | `ai-inference-service` | Exécution des modèles CNN 1D et TCN |
 
-## Configuration Docker 🐳
+## Configuration Docker 
 
 Le projet utilise Docker Compose, avec trois fichiers dans le dossier `docker/` :
 
@@ -107,7 +107,7 @@ Les variables sont définies dans `docker/.env`. Ce fichier contient des informa
 | Grafana | http://localhost:3000 | admin / admin |
 | Prometheus | http://localhost:9090 | - |
 
-## Fonctionnalités 🌟
+## Fonctionnalités 
 
 - **Gestion des équipements** : création, consultation, caractéristiques et capteurs
 - **Télémétrie** : import de fichiers CSV, suivi des lots et historique des mesures
@@ -123,7 +123,7 @@ Les variables sont définies dans `docker/.env`. Ce fichier contient des informa
 | `MAINTENANCE_MANAGER` | Supervision des équipements et suivi de la maintenance |
 | `TECHNICIAN` | Consultation des informations nécessaires aux interventions |
 
-## Stack technique 🛠
+## Stack technique 
 
 ### Frontend
 - Angular 16, TypeScript 5.1
@@ -227,7 +227,7 @@ curl -X POST http://localhost:8081/realms/industryguard-realm/protocol/openid-co
 
 Sous Windows PowerShell, utiliser `curl.exe`.
 
-## Captures d'écran 📸
+## Captures d'écran 
 
 ### Tableau de bord
 ![Tableau de bord](./assets/dashboard.png)
@@ -244,9 +244,7 @@ Sous Windows PowerShell, utiliser `curl.exe`.
 ![Résultats d'analyse](./assets/anomalies.png)
 ![Détail d'une anomalie](./assets/detail-anomalie.png)
 
-## Démonstration vidéo 🎥
 
-*Vidéo à ajouter.*
 
 ## Contributeurs 👥
 
