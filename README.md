@@ -21,7 +21,7 @@ IndustryGuard Smart est une plateforme web de surveillance des équipements indu
 
 ## Architecture logicielle 
 
-![Architecture d'IndustryGuard Smart](./assets/architecture.png)
+![Architecture microservices d'IndustryGuard Smart](./assets/microservices.png)
 
 L'interface web Angular communique avec les microservices par des API REST, à travers Spring Cloud Gateway. Les services métier sont développés avec Spring Boot, le service d'inférence avec Python et FastAPI, et l'authentification est assurée par Keycloak (JWT). Le service des anomalies appelle les services de télémétrie et d'inférence avec OpenFeign.
 
